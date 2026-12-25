@@ -24,7 +24,8 @@ const change = async (part, work) => {
 const shown = ({ past, ...budget }) => budget; // earlier months stay out of the page
 
 async function answer(path, method, body = {}) {
-  if (path === 'state') return { ...value('world'), tasks: value('tasks'), roots: [], work: '', azure: '' };
+  if (path === 'state') return { ...value('world'), tasks: value('tasks'), roots: [], work: '', azure: '',
+    online: parts.world?.rev ? '' : 'The online copy is still empty. On your computer, open localhost:4747/connect and sign in there once.' };
   if (path === 'budget' && method === 'GET') return shown(value('budget'));
   if (path === 'month') return shown(await change('budget', all => newMonth(all)));
   const spent = /^spent\/([\w-]{1,64})$/.exec(path);
