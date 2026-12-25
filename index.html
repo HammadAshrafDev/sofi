@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-JZ0RgSOK9y3CkxXSUhYzaOFXqstPdGyOaUOcDKu39hw=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-itEAYITS9AmitGVa06QwFlBqk3n2ee0weoA+DgfT0YU=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="modulepreload" href="cloud.js">
 <link rel="modulepreload" href="store.js">
@@ -84,7 +84,7 @@ li.done .title{color:var(--soft);text-decoration:line-through}
 li.done .grip,li.away .grip{visibility:hidden}
 li{scroll-margin-top:16px}
 li.away{cursor:default}
-[hidden]{display:none!important}
+[hidden],.solo :is(#nums,#where){display:none!important}
 .pill{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;background:var(--accent);box-shadow:3px 3px 0 var(--glow);font-size:16px;font-weight:600;cursor:pointer}
 .pill:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .pill svg{color:var(--soft)}
@@ -191,6 +191,7 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 #budget input{border:0;background:none;padding:6px 4px;height:40px;text-overflow:ellipsis}
 #budget .amount{flex:none;width:150px;text-align:right;font-variant-numeric:tabular-nums}
 #budget #limit{width:200px;font-size:22px;font-weight:600}
+#limit::placeholder{font-size:17px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 #budget input:hover{box-shadow:0 0 0 1px var(--line)}
 #eye{flex:none;width:44px;height:44px;margin:0 auto 0 -6px;padding:0;border:0;background:none;color:var(--soft);cursor:pointer}
 #eye:hover{color:var(--ink)}
@@ -339,7 +340,7 @@ html:not(.in) main,#tree,#shutit,#newpass{display:none!important}
 <div id="options"><div class="line"><h3>Optional</h3><span></span></div><p id="hint">Nice to have this month. Not counted until you drag it into the budget.</p><ul id="maybe" aria-label="Optional expenses, not counted"></ul>
 <form id="spare"><input id="extra" aria-label="Add an optional expense" placeholder="Add an optional expense" autocomplete="off" enterkeyhint="next" maxlength="200"><div><input id="extracost" class="amount" aria-label="Amount" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"></div><button hidden></button></form></div>
 <div>
-<div class="line"><h2>Budget</h2><button type="button" id="eye"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg></button><input id="limit" class="amount" aria-label="Budget amount. A sum such as 50000+2500 works too" autocomplete="off" maxlength="100"></div>
+<div class="line"><h2>Budget</h2><button type="button" id="eye"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg></button><input id="limit" class="amount" aria-label="Budget amount. A sum such as 50000+2500 works too" placeholder="Set amount" autocomplete="off" maxlength="100"></div>
 <dl id="now"><div><dt>Spent</dt><dd></dd></div><div><dt>Should be left now</dt><dd></dd></div></dl>
 <form id="log"><input id="bought" list="planned" aria-label="What did you spend on?" placeholder="What did you spend on?" autocomplete="off" enterkeyhint="next" maxlength="200"><input id="paidout" class="amount" aria-label="Amount spent" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><datalist id="planned"></datalist><button hidden></button></form>
 <button type="button" class="quiet" id="which" aria-live="polite"></button>
@@ -435,7 +436,7 @@ const say = text => { note.textContent = text; };
 const find = id => tasks().find(t => t.id === id);
 const hiding = t => !t.done && t.until > Date.now();
 const mentions = text => [...text.matchAll(/(?<![\w/&])(?:ticket ?)?#(\d{4,})\b/gi)].map(m => m[1]);
-const tickets = t => [...new Set([...(t.tickets || []), ...mentions(t.title), ...mentions(t.desc || '')])];
+const tickets = t => world.solo ? [] : [...new Set([...(t.tickets || []), ...mentions(t.title), ...mentions(t.desc || '')])];
 const day = ms => new Date(ms).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /* Data */
@@ -1456,7 +1457,7 @@ function budget() {
   // The eye hides the budget and every sum, but not the expenses themselves.
   const mask = text => secret ? '••••' : text;
   $('limit').disabled = secret;
-  if ($('limit') !== now || secret) $('limit').value = mask(money(whole));
+  if ($('limit') !== now || secret) $('limit').value = whole || secret ? mask(money(whole)) : ''; // empty shows what to type there
   $('eye').title = secret ? 'Show the totals' : 'Hide the totals';
   $('eye').setAttribute('aria-label', $('eye').title);
   $('eye').querySelector('path').setAttribute('d', secret ? 'M3 3l14 14M8.3 4.7A8 8 0 0 1 10 4.5c4 0 6.6 3.2 7.5 5.5a10 10 0 0 1-2 3M5.3 6.3A10 10 0 0 0 2.5 10c.9 2.3 3.5 5.5 7.5 5.5a8 8 0 0 0 3.7-.9M8.4 8.4a2.250 2.250 0 0 0 3.2 3.2' : 'M2.5 10c.9-2.300 3.500-5.500 7.500-5.500s6.600 3.200 7.500 5.500c-.9 2.300-3.500 5.500-7.500 5.500S3.400 12.300 2.500 10zM12.250 10a2.250 2.250 0 1 1-4.500 0 2.250 2.250 0 0 1 4.500 0z');
@@ -1497,10 +1498,10 @@ sizes.observe($('folders')); sizes.observe(document.querySelector('.col'));
 $('eye').onclick = () => { secret = !secret; localStorage.setItem('sofi-secret', secret ? '1' : '0'); budget(); };
 
 const cap = $('limit');
-cap.onfocus = () => { if (world.budget) cap.value = world.budget.limit; cap.select(); };
+cap.onfocus = () => { if (world.budget) cap.value = sum(world.budget.limit) ? world.budget.limit : ''; cap.select(); };
 cap.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) cap.blur(); };
 cap.onblur = () => {
-  const limit = cap.value.trim();
+  const limit = cap.value.trim() || '0';
   if (!world.budget || secret) return;
   if (!(sum(limit) >= 0)) return wrong(cap, '52500 or 50000+2500');
   if (limit !== world.budget.limit) spend('', 'POST', { limit }); else budget();
@@ -1596,12 +1597,20 @@ function lift(e, li) {
 
 /* Start */
 let last = '';
+// Online, for someone with no Sofi on a computer: there are no ticket numbers, clients or folders, and it opens on the budget.
+function alone() {
+  document.documentElement.classList.add('solo');
+  field.placeholder = 'Add a task';
+  field.setAttribute('aria-label', 'Add a task');
+  if (!loaded && !localStorage.getItem('sofi-tab')) { tab = 'personal'; part = 'budget'; }
+}
 async function refresh() {
   const at = writes, now = await api('state'), all = JSON.stringify(now);
   if (at !== writes || busy.size) return; // something was saved meanwhile, so this is already old
   if (all === last) return;
   last = all;
   world = { ...now, budget: world.budget };
+  if (now.solo) alone();
   if (now.azure && !note.textContent) say('Some ticket folders are waiting. ' + now.azure);
   else if (!now.azure && note.textContent.startsWith('Some ticket folders')) say('');
   if (now.online && !note.textContent) say(now.online);

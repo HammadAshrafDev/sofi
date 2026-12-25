@@ -21,11 +21,12 @@ const change = async (part, work) => {
   return structuredClone(out);
 };
 
+// Only a local Sofi writes the world part, so without it there is none: the account is used online alone.
+const solo = () => !parts.world?.rev;
 const shown = ({ past, ...budget }) => budget; // earlier months stay out of the page
 
 async function answer(path, method, body = {}) {
-  if (path === 'state') return { ...value('world'), tasks: value('tasks'), roots: [], work: '', azure: '',
-    online: parts.world?.rev ? '' : 'The online copy is still empty. On your computer, open localhost:4747/connect and sign in there once.' };
+  if (path === 'state') return { ...value('world'), tasks: value('tasks'), roots: [], work: '', azure: '', online: '', solo: solo() };
   if (path === 'budget' && method === 'GET') return shown(value('budget'));
   if (path === 'month') return shown(await change('budget', all => newMonth(all)));
   const spent = /^spent\/([\w-]{1,64})$/.exec(path);
@@ -33,7 +34,7 @@ async function answer(path, method, body = {}) {
   const budget = /^budget(?:\/([\w-]{1,64}))?$/.exec(path), task = /^tasks\/([\w-]{1,64})(\/file)?$/.exec(path);
   if (budget) return shown(await change('budget', all => changeBudget(all, budget[1], body, method === 'DELETE')));
   if (task && method === 'DELETE') return change('tasks', all => removeTask(all, task[1]));
-  if (task) return change('tasks', all => task[2] ? fileTask(all, task[1], body, value('world').places) : changeTask(all, task[1], body));
+  if (task) return change('tasks', all => task[2] ? fileTask(all, task[1], body, value('world').places, solo()) : changeTask(all, task[1], body));
   throw new Error('Folders open only on your computer.');
 }
 

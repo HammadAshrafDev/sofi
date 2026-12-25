@@ -35,7 +35,7 @@ export function removeTask(tasks, id) {
 }
 
 // Folders are made by the local Sofi: refile asks it to, the next time it syncs.
-export function fileTask(tasks, id, body, places) {
+export function fileTask(tasks, id, body, places, solo = false) {
   const task = tasks[id];
   if (!task) no('That ticket is no longer there.');
   if (Object.keys(body).length) unlocked(task);
@@ -44,6 +44,7 @@ export function fileTask(tasks, id, body, places) {
     delete task.places;
     task.folders = [];
   }
+  if (solo) return task; // no tickets or folders, so a # in a title is only text
   if (body.places) {
     const known = new Set([...places.map(p => p.path), ...(task.places || [])]);
     if (!body.places.every(p => known.has(p))) no('That folder is not one Sofi looks after.');
