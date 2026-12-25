@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sofi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e3e8ea,#15191b);--tile:light-dark(#fff,#23292c);--ink:light-dark(#182024,#eef2f3);--soft:light-dark(#59666c,#a0adb3);--line:light-dark(#7d8a90,#7f8c92);--accent:light-dark(#1f5fd0,#8ab4ff);--tick:light-dark(#fff,#15191b);--warn:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{position:relative;max-width:944px;margin:auto;padding:clamp(28px,8vh,72px) 16px 64px}
+header{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:12px}
+h1{margin:0;font-size:34px;line-height:1.05;font-weight:600}
+input,textarea,button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#new{width:100%;height:56px;padding:0 18px;border:1.5px solid var(--line);border-radius:12px;background:transparent}
+::placeholder{color:var(--soft);opacity:1}
+#note{margin:12px 2px 0;color:var(--soft);font-size:15px}
+#note:empty{display:none}
+ul{position:relative;list-style:none;margin:20px 0 0;padding:0}
+li{position:relative;display:flex;align-items:flex-start;margin-bottom:10px;padding:6px;border-radius:12px;background:var(--tile);cursor:grab;user-select:none;-webkit-user-select:none}
+#list{counter-reset:place}
+#list>li:not(.done,.away){counter-increment:place}
+#list>li>label>*,#list>li>label::before{grid-area:1/1}
+/* The place in the list, inside the circle. It counts by itself, so it is right while dragging too. */
+#list>li:not(.done,.away)>label::before{content:counter(place);color:var(--soft);font-size:12.5px;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
+#list>li>label:has(:checked)::before{content:none!important}
+li.open{outline:2px solid var(--accent)}
+li.drag{z-index:1;cursor:grabbing;box-shadow:0 10px 28px #0004}
+label{flex:none;display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+label input{appearance:none;width:24px;height:24px;margin:0;border:2px solid var(--line);border-radius:50%;cursor:pointer}
+label input:checked{border-color:var(--accent);background:var(--accent)}
+label input:checked::after{content:"";display:block;width:6px;height:11px;margin:2px auto;border:solid var(--tick);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.body{flex:1;padding:10px 6px}
+.text{display:block;width:100%;margin:0;padding:0;border:0;border-radius:4px;background:none;text-align:left;cursor:inherit;overflow-wrap:anywhere}
+.desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:2px;color:var(--soft);font-size:15px;font-weight:400;white-space:pre-line}
+.meta{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;margin-bottom:-6px;font-size:15px;color:var(--soft)}
+.meta:empty,.desc:empty{display:none}
+.meta a{display:flex;align-items:center;gap:6px;padding:6px 0;color:var(--accent);text-decoration:none}
+.meta a:hover{color:var(--ink)}
+.dirs{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+.dirs svg{flex:none;margin-right:-4px}
+.quiet{min-height:32px;padding:4px 0;border:0;border-radius:4px;background:none;color:var(--soft);font-size:15px;cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
+.quiet:hover{color:var(--ink);text-decoration-color:currentColor}
+.grip{flex:none;width:44px;height:44px;border:0;border-radius:6px;background:none;color:var(--line);cursor:inherit;touch-action:none}
+.grip svg{display:block;margin:auto}
+.lock{flex:none;width:28px;height:44px;opacity:0}
+.lock svg{display:block;margin:auto}
+li:hover>.lock,.lock:focus-visible,.fixed>.lock{opacity:1}
+.fixed>.lock{color:var(--ink)}
+#list li.fixed>.grip,#list li.done:not(.fixed)>.lock,#list li.away:not(.fixed)>.lock{visibility:hidden}
+#list li.fixed,#budget .month li.fixed{cursor:default}
+#list li.fixed>label{pointer-events:none}
+#panel.fixed :is(#addsub,#when,#move,#remove,#show,#place,#linked .quiet){display:none}
+li.done{background:transparent;cursor:default}
+li.done .title{color:var(--soft);text-decoration:line-through}
+li.done .grip,li.away .grip{visibility:hidden}
+li{scroll-margin-top:16px}
+li.away{cursor:default}
+[hidden]{display:none!important}
+.pill{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--tile);font-size:16px;cursor:pointer}
+.pill:hover{box-shadow:0 0 0 1.5px var(--line)}
+.pill svg{color:var(--soft)}
+.pill[aria-expanded=true]{box-shadow:0 0 0 2px var(--accent)}
+header div{display:flex;gap:8px}
+#tabs{display:flex;gap:24px;margin-bottom:14px}
+#tabs button{min-height:44px;padding:0;border:0;border-bottom:2.5px solid transparent;background:none;color:var(--soft);font-size:18px;cursor:pointer}
+#tabs button:hover{color:var(--ink)}
+#tabs [aria-selected=true]{border-color:var(--accent);color:var(--ink);font-weight:600}
+.dir{overflow-wrap:anywhere;text-align:left}
+#folders{position:absolute;top:clamp(28px,8vh,72px);right:16px;width:300px;padding:10px 8px 6px;border-radius:12px;background:var(--tile);font-size:16px}
+#folders ul{margin:0;padding:0}
+#folders ul ul{padding-left:16px}
+#folders li{display:block;margin:0;padding:0;border-radius:0;background:none;cursor:default}
+.row{display:flex;align-items:center;border-radius:8px}
+.row:hover{background:var(--bg)}
+.row button{border:0;border-radius:8px;background:none;cursor:pointer}
+.row .name{flex:1;display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 6px;text-align:left;font-weight:400;overflow-wrap:anywhere}
+.row .name svg{flex:none;color:var(--soft);transition:transform .2s}
+.row .name[aria-expanded=true] svg{transform:rotate(90deg)}
+.row .name i{flex:none;width:14px}
+.row small{display:block;color:var(--soft);font-size:14px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.row.dim .name{color:var(--soft)}
+#folders>ul>li>.row .name{font-weight:600}
+.row .act{flex:none;min-height:36px;padding:0 8px;color:var(--soft);font-size:14px;opacity:0}
+.row:hover .act,.row .act:focus-visible{opacity:1}
+.row .act:hover{color:var(--ink)}
+#folders>.quiet{min-height:44px;margin-left:6px}
+#where{margin:10px 0 0;font-size:15px;color:var(--soft)}
+#where label{display:block;width:auto;height:auto}
+#place{display:block;width:100%;min-height:40px;margin:2px 0 0 -4px;padding:0;border:0;border-radius:4px;background:var(--tile);color:var(--ink);font:inherit;font-size:16px;cursor:pointer}
+#release{margin:2px 0 0}
+#release:empty{display:none}
+#linked{margin:4px 0 0}
+#linked li{align-items:flex-start;gap:8px;margin:0;padding:2px 0;background:none;color:var(--ink);font-size:16px;font-weight:400;cursor:default}
+#linked span{flex:1;padding:4px 0;overflow-wrap:anywhere}
+#linked small{display:block;color:var(--soft);font-size:14px;line-height:1.35}
+#panel #linked .quiet{flex:none;width:32px;min-height:32px;font-size:20px;line-height:1}
+#panel #nums{font-size:16px;font-weight:400}
+#release a{color:var(--accent);text-underline-offset:3px}
+@media(hover:none){.row .act{opacity:1}}
+.count{display:flex;align-items:center;gap:4px}
+.count svg{transition:transform .2s}
+.count[aria-expanded=true] svg{transform:rotate(90deg)}
+.peek{margin:4px 0 -4px}
+.peek:empty{display:none}
+.peek label{display:flex;align-items:flex-start;gap:10px;width:auto;height:auto;min-height:36px;padding:6px 0;font-size:16px;font-weight:400;overflow-wrap:anywhere}
+.peek input{flex:none;width:20px;height:20px;margin-top:1px}
+.peek input:checked::after{width:5px;height:9px}
+.peek .ticked{color:var(--soft);text-decoration:line-through}
+@media(prefers-reduced-motion:reduce){.count svg,.row .name svg{transition:none}}
+#panel{position:absolute;z-index:2;right:16px;width:300px;padding:14px 16px;border-radius:12px;background:var(--tile);outline:none}
+#panel textarea,#panel input:not([type=checkbox]){display:block;width:100%;margin:0;padding:8px 0;border:0;border-radius:4px;background:none;resize:none;field-sizing:content}
+#panel #desc{min-height:42px;font-size:16px;font-weight:400}
+#subs{margin:6px 0 0}
+#subs li{align-items:center;margin:0;padding:0;background:none;cursor:default}
+#subs label{width:32px;margin-left:-4px}
+#subs label input{width:20px;height:20px}
+#subs label input:checked::after{width:5px;height:9px}
+#subs .done>input{color:var(--soft);text-decoration:line-through}
+#panel #sub{padding-left:28px;min-height:44px}
+#when{margin:10px 0 0;font-size:15px;color:var(--soft)}
+#when label{display:block;width:auto;height:auto}
+#when div{display:flex;gap:12px;align-items:center}
+#panel #until{flex:1;font-size:16px;color:var(--ink)}
+#panel footer{display:flex;flex-wrap:wrap;gap:0 14px;justify-content:space-between;margin-top:8px}
+#panel .quiet{min-height:44px}
+#panel #hide{color:var(--accent)}
+#part{display:flex;gap:6px;margin:-4px 0 16px -2px}
+#part button{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:none;color:var(--soft);font-size:16px;cursor:pointer}
+#part button:hover{color:var(--ink)}
+#part [aria-selected=true]{background:var(--tile);color:var(--ink)}
+#gate{max-width:320px;margin-top:28px}
+#gate p{margin:0 0 10px 2px}
+#gate #bad{margin:10px 2px 0;color:var(--warn);font-size:15px}
+#gate #bad:empty{display:none}
+.field{width:100%;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:transparent}
+#budget{margin-top:0}
+#now{margin:2px 0 14px}
+#now div,#sums div{display:flex;justify-content:space-between;padding:4px 108px 4px 0;font-variant-numeric:tabular-nums}
+#now dt{color:var(--soft)}
+#now dd{margin:0}
+#now div:last-child{font-size:20px;font-weight:600}
+#now div:last-child dt{color:var(--ink)}
+.short{color:var(--warn)}
+#log{display:flex;gap:4px;padding:4px 104px 4px 8px;border:1.5px solid var(--accent);border-radius:12px}
+#log #bought{flex:1}
+#which{min-height:32px;margin:4px 0 0 14px;text-align:left}
+#which:empty{display:none}
+#spentlist,#bin{margin:6px 0 0 14px}
+#budget h3.plan{margin:26px 0 0 14px}
+#budget :is(#more){display:flex;flex-wrap:wrap;gap:0 24px;margin:18px 0 0 14px}
+#change{display:grid;gap:8px;max-width:320px;margin:8px 0 0 14px}
+#budget #change input{height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px}
+#spentrows time{flex:none;width:64px;color:var(--soft);font-size:14px}
+#spentrows i{flex:none;margin-left:8px;color:var(--soft);font-size:14px;font-style:normal}
+#budget h2,#budget h3{margin:0;font-size:22px;line-height:1.2;font-weight:600}
+#budget h3{font-size:18px}
+#budget .line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding-right:104px}
+#budget input{border:0;border-radius:4px;background:none;padding:6px 4px;height:40px;text-overflow:ellipsis}
+#budget .amount{flex:none;width:150px;text-align:right;font-variant-numeric:tabular-nums}
+#budget #limit{width:200px;font-size:22px;font-weight:600}
+#budget input:hover{box-shadow:0 0 0 1.5px var(--line)}
+#eye{flex:none;width:44px;height:44px;margin:0 auto 0 -6px;padding:0;border:0;border-radius:6px;background:none;color:var(--soft);cursor:pointer}
+#eye:hover{color:var(--ink)}
+#eye svg{display:block;margin:auto}
+#budget input:disabled{box-shadow:none;opacity:1;color:inherit;-webkit-text-fill-color:currentColor}
+#budget ul{min-height:20px;margin:8px 0 0}
+#budget li{align-items:center;margin-bottom:6px;padding:2px 0 2px 14px}
+#budget li>input:first-of-type{flex:1}
+#fits{counter-reset:place}
+#fits li{counter-increment:place}
+#fits li>label{width:36px;margin-left:-8px}
+#fits li>label>*,#fits li>label::before{grid-area:1/1}
+#fits li>label::before{content:counter(place);color:var(--soft);font-size:12px;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
+#fits li>label:has(:checked)::before{content:none}
+#done .line,#debts .line{padding:0 14px}
+#done+#spill:not([hidden]),#done+#spill+#debts{margin-top:28px}
+#budget #expensed{min-height:44px}
+#budget #expensed li{padding:0 4px 0 14px;margin-bottom:4px}
+#budget #expensed .amount{flex:none;width:92px;font-size:16px}
+#expensed .text{flex:1;width:0}
+#expensed .quiet{flex:none;width:32px;min-height:40px;font-size:19px}
+#expensed .quiet svg{display:block;margin:auto}
+#expensed .tag{font-size:13px}
+#done{position:relative}
+#donehint{position:absolute;inset:52px 0 auto;margin:0;padding:0 14px;color:var(--soft);font-size:15px;font-weight:400;line-height:60px;text-align:center;pointer-events:none}
+#donehint:not([hidden])+#expensed{min-height:62px;border:1.5px dashed var(--line);border-radius:12px}
+#done:has(#expensed .drag) #donehint{display:none}
+@media(min-width:680px){#side{align-self:stretch}body:has(#budget .drag) #done{position:sticky;top:0;z-index:1;background:var(--bg);padding-bottom:8px}}
+#budget .fixed>input{pointer-events:none}
+:is(#over,#maybe) label{display:none}
+#budget .tag.short{color:var(--warn)}
+#budget .drop{flex:none;min-width:32px;min-height:40px;font-size:19px;text-decoration:none;opacity:0}
+#budget li:hover .drop,#budget .drop:focus-visible{opacity:1}
+#spend{display:flex;gap:4px;margin-top:8px;padding:2px 104px 2px 8px;border:1.5px solid var(--line);border-radius:12px}
+#spend #what{flex:1}
+#sums{margin:14px 0 0}
+#sums div{padding-left:14px}
+#sums dt{color:var(--soft)}
+#sums dd{margin:0}
+#sums div:first-child{font-size:20px;font-weight:600}
+#sums div:first-child dt{color:var(--ink)}
+#budget :is(#binned,#spentrows){margin:4px 0 0}
+#budget :is(#binned,#spentrows) li{padding:0 0 0 14px;margin:0;background:none;color:var(--soft);cursor:default;font-size:16px}
+#binned span,#spentrows span{flex:1;padding:6px 0;overflow-wrap:anywhere}
+#binned b,#spentrows b{flex:none;font-weight:400;font-variant-numeric:tabular-nums}
+#spentrows span{flex:0 1 auto}
+#spentrows b{margin-left:auto}
+#binned .quiet,#spentrows .quiet{flex:none;width:80px;min-height:40px;color:var(--accent)}
+#budget #spill .line,#budget #options .line{padding:0 14px}
+#spill .line span{color:var(--soft);font-variant-numeric:tabular-nums}
+:is(#over,#maybe) li{display:grid;grid-template-columns:1fr 28px 32px 44px}
+#budget :is(#over,#maybe) .amount{grid-area:2/1;width:100%;height:32px;margin-top:-6px;font-size:15px;text-align:left}
+:is(#over,#maybe) .lock{grid-area:1/2/3/3}
+:is(#over,#maybe) .drop{grid-area:1/3/3/4}
+:is(#over,#maybe) .grip{grid-area:1/4/3/5}
+#hint{margin:4px 14px 0;color:var(--soft);font-size:15px;font-weight:400}
+#options .line{padding:0 14px}
+#options .line span{color:var(--soft);font-variant-numeric:tabular-nums}
+#spill li{color:var(--soft)}
+#budget li.fixed :is(.drop,.grip,.back,.next){visibility:hidden}
+#budget li.fixed>.grip{visibility:visible}
+#budget li.fixed input:hover{box-shadow:none}
+#budget .lock{height:40px;min-height:40px}
+@media(hover:none){#budget .drop,.lock{opacity:1}}
+@media(max-width:679px){#side{margin-top:28px}}
+#budget .tag{flex:none;margin-left:8px;color:var(--soft);font-size:14px}
+#spill .tag{grid-area:2/1;justify-self:end;align-self:center;margin-top:-6px;pointer-events:none}
+#spill:not([hidden])+#debts{margin-top:28px}
+#debts .line{padding:0 14px}
+#debts .line span,.month>span{color:var(--soft);font-variant-numeric:tabular-nums}
+#months{margin-top:8px}
+/* The timeline: a thin line down the side with a dot at each month, filled when something is due. */
+.month{position:relative;display:grid;grid-template-columns:1fr auto;padding:0 14px 14px 32px}
+.month::before{content:"";position:absolute;left:18px;top:12px;bottom:-12px;width:2px;background:var(--line);opacity:.4}
+.month:last-child::before{display:none}
+.month::after{content:"";position:absolute;left:14px;top:7px;width:10px;height:10px;border:2px solid var(--line);border-radius:50%;background:var(--bg)}
+.month.due::after{border-color:var(--accent);background:var(--accent)}
+.month h4{margin:0;font-size:16px;line-height:24px;font-weight:500;color:var(--soft)}
+.month.due h4{color:var(--ink)}
+#budget .month ul{grid-column:1/-1;min-height:0;margin:0 -14px 0 0}
+#budget .month li{display:grid;grid-template-columns:36px 1fr 28px 28px 28px 32px;margin:6px 0 0;padding:4px 2px;cursor:default}
+.month label{grid-row:1/3;width:36px}
+:is(.month,#fits) label input{height:22px!important;width:22px;padding:0!important;border:2px solid var(--line)!important;border-radius:50%!important}
+:is(.month,#fits) label input:checked{border-color:var(--accent)!important;background:var(--accent)!important}
+#budget .month li>input:first-of-type{grid-column:2/5}
+#budget .month li:has(.back[hidden])>input:first-of-type{grid-column:2/6}
+#budget .month li>input{height:32px;width:100%}
+#budget .month .amount{grid-area:2/2;margin-top:-6px;color:var(--soft);font-size:15px;text-align:left}
+.month li>button{grid-row:1/3}
+#budget .month .lock{grid-area:2/3;height:28px;min-height:28px;margin-top:-6px}
+#budget .month .drop{grid-area:2/4;min-height:28px;margin-top:-6px}
+.month .back{grid-column:5}
+.month .next{grid-column:6}
+.month li>button svg{display:block;margin:auto}
+.month li.paid>input:first-of-type{color:var(--soft);text-decoration:line-through}
+#owe,#spare{margin-top:4px;padding:2px 8px;border:1.5px solid var(--line);border-radius:12px}
+#who,#extra{width:100%}
+:is(#owe,#spare) div{display:none;gap:4px}
+:is(#owe,#spare):focus-within div,:is(#owe,#spare):has(>input:not(:placeholder-shown)) div{display:flex}
+#budget :is(#owed,#extracost){flex:1;text-align:left}
+#owe select{flex:none;height:40px;border:0;border-radius:4px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+@media(min-width:680px){.col{width:calc(100% - 320px)}#budget:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:28px 20px;align-items:start}#budget>*{grid-column:1}#options{grid-row:2}#side{grid-area:1/2/3/3!important}}
+/* Room on the left for the optional ones; the rest stays centred whenever it can. */
+@media(min-width:1280px){main{margin-left:max(calc((100vw - 944px)/2),320px)}#budget{position:relative}#budget>#options{grid-area:auto;position:absolute;top:0;left:-304px;width:288px}}
+@media(max-width:679px){#budget:not([hidden]){display:flex;flex-direction:column}#budget .line{padding-right:14px}#budget #limit{width:130px}#spentrows i{display:none}#now div,#sums div{padding-right:14px}#log{padding-right:8px}#budget #paidout{width:96px}#options{order:1;margin-top:28px}#side{order:2}
+#budget #fits li{display:grid;grid-template-columns:36px 1fr 28px 32px 44px}#fits li>label{grid-row:1/3}#fits li>input:first-of-type{grid-area:1/2}#budget #fits .amount{grid-area:2/2;width:100%;height:32px;margin-top:-6px;font-size:15px;text-align:left}#fits .tag{grid-area:2/2;justify-self:end;align-self:center;margin-top:-6px;pointer-events:none}#fits .lock{grid-area:1/3/3/4}#fits .drop{grid-area:1/4/3/5}#fits .grip{grid-area:1/5/3/6}}
+@media(max-width:679px){#panel{position:fixed;z-index:2;inset:auto 0 0;top:auto!important;width:auto;max-height:75%;overflow-y:auto;border-radius:16px 16px 0 0;box-shadow:0 0 40px #0006}main.sheet{padding-bottom:75vh}#folders{position:static;width:auto;margin-bottom:16px}main{display:flex;flex-direction:column}#folders{order:-1}}
+</style>
+<meta name="robots" content="noindex">
+<style>
+html:not(.in) main,#tree,#shutit,#newpass{display:none!important}
+.in #door,html:not(.in) #leave{display:none}
+#door{display:grid;place-content:center;justify-items:center;gap:20px;min-height:100vh;padding:16px;text-align:center}
+#door p{margin:0;color:var(--soft)}#door p:empty{display:none}
+#door button{padding:0 24px;height:52px;border:1.5px solid var(--line);border-radius:12px;background:var(--tile);cursor:pointer}
+#leave{display:block;margin:0 auto 24px;color:var(--soft)}
+.dir[title^="Open "]{pointer-events:none;text-decoration:none}
+</style>
+</head>
+<body>
+<div id="door"><h1>Sofi</h1><p role="status">Opening…</p><button type="button" hidden></button></div>
+<main>
+<div class="col">
+<header><h1>Sofi</h1><div><button type="button" class="pill" id="view" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg><span></span></button><button type="button" class="pill" id="tree" aria-expanded="false" aria-controls="folders"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 5.500c0-.8.7-1.500 1.500-1.500h3.500l2 2H16c.8 0 1.500.7 1.500 1.500V14c0 .8-.7 1.500-1.500 1.500H4c-.8 0-1.500-.7-1.500-1.500z"/></svg>Folders</button></div></header>
+<div id="tabs" role="tablist" aria-label="Lists"><button type="button" role="tab" data-tab="work">Work</button><button type="button" role="tab" data-tab="personal">Personal</button></div>
+<div id="part" role="tablist" aria-label="Personal" hidden><button type="button" role="tab" data-part="tasks">Tasks</button><button type="button" role="tab" data-part="budget">Budget</button></div>
+<form id="add"><input id="new" aria-label="Add a ticket" placeholder="Add a ticket" autocomplete="off" enterkeyhint="done" maxlength="500"></form>
+<p id="note" role="status"></p>
+<ul id="list" aria-label="Tickets, most important first"></ul>
+<form id="gate" hidden><p>The budget is locked.</p><input type="password" id="pass" class="field" aria-label="Password" placeholder="Password" autocomplete="off" maxlength="200"><p id="bad" role="alert"></p><button hidden></button></form>
+</div>
+<section id="budget" aria-label="Budget" hidden>
+<div id="options"><div class="line"><h3>Optional</h3><span></span></div><p id="hint">Nice to have this month. Not counted until you drag it into the budget.</p><ul id="maybe" aria-label="Optional expenses, not counted"></ul>
+<form id="spare"><input id="extra" aria-label="Add an optional expense" placeholder="Add an optional expense" autocomplete="off" enterkeyhint="next" maxlength="200"><div><input id="extracost" class="amount" aria-label="Amount" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"></div><button hidden></button></form></div>
+<div>
+<div class="line"><h2>Budget</h2><button type="button" id="eye"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg></button><input id="limit" class="amount" aria-label="Budget amount. A sum such as 50000+2500 works too" autocomplete="off" maxlength="100"></div>
+<dl id="now"><div><dt>Spent</dt><dd></dd></div><div><dt>Should be left now</dt><dd></dd></div></dl>
+<form id="log"><input id="bought" list="planned" aria-label="What did you spend on?" placeholder="What did you spend on?" autocomplete="off" enterkeyhint="next" maxlength="200"><input id="paidout" class="amount" aria-label="Amount spent" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><datalist id="planned"></datalist><button hidden></button></form>
+<button type="button" class="quiet" id="which" aria-live="polite"></button>
+<button type="button" class="quiet count" id="spentlist" aria-expanded="false" aria-controls="spentrows"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.500L9.500 7 5 11.500"/></svg><span></span></button>
+<ul id="spentrows" aria-label="What was spent, newest first" hidden></ul>
+<h3 class="plan">Planned</h3>
+<ul id="fits" aria-label="Expenses that fit, most important first"></ul>
+<form id="spend"><input id="what" aria-label="Add an expense" placeholder="Add an expense" autocomplete="off" enterkeyhint="next" maxlength="200"><input id="cost" class="amount" aria-label="Amount" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><button hidden></button></form>
+<dl id="sums"><div><dt>Still to pay</dt><dd></dd></div><div><dt>Left after that</dt><dd></dd></div><div><dt>Over budget if all cost the most</dt><dd></dd></div></dl>
+<button type="button" class="quiet count" id="bin" aria-expanded="false" aria-controls="binned"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.500L9.500 7 5 11.500"/></svg><span></span></button>
+<ul id="binned" aria-label="Removed expenses" hidden></ul>
+<div id="more"><button type="button" class="quiet" id="shutit">Lock the budget</button><button type="button" class="quiet" id="newpass" aria-expanded="false">Change password</button><button type="button" class="quiet" id="fresh">Start a new month</button></div>
+<form id="change" hidden><input type="password" id="oldpass" aria-label="Current password" placeholder="Current password" autocomplete="off" maxlength="200"><input type="password" id="nextpass" aria-label="New password" placeholder="New password" autocomplete="off" maxlength="200"><button class="quiet" style="justify-self:start">Save password</button></form>
+</div>
+<div id="side">
+<div id="done"><div class="line"><h3>Expensed</h3></div><p id="donehint">Drag paid tiles here</p><ul id="expensed" aria-label="Expensed"></ul></div>
+<div id="spill" hidden><div class="line"><h3>Doesn't fit</h3><span></span></div><ul id="over" aria-label="Expenses that do not fit"></ul></div>
+<div id="debts"><div class="line"><h3>Debts</h3><span></span></div><div id="months"></div>
+<form id="owe"><input id="who" aria-label="Add a debt" placeholder="Add a debt" autocomplete="off" enterkeyhint="next" maxlength="200"><div><input id="owed" class="amount" aria-label="Amount owed" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><select id="due" aria-label="Month it is due"></select></div><button hidden></button></form></div>
+</div>
+</section>
+<section id="folders" aria-label="Folders" hidden><ul></ul><button type="button" class="quiet" id="addroot">Add a folder</button></section>
+<section id="panel" aria-label="Ticket details" tabindex="-1" hidden>
+<textarea id="title" rows="1" maxlength="500" aria-label="Title" placeholder="Title"></textarea>
+<textarea id="desc" rows="1" maxlength="5000" aria-label="Description" placeholder="Add a description"></textarea>
+<input id="nums" aria-label="Ticket numbers" placeholder="Add ticket numbers" autocomplete="off" inputmode="numeric" maxlength="200">
+<ul id="subs" aria-label="Subtasks"></ul>
+<form id="addsub"><input id="sub" aria-label="Add a subtask" placeholder="Add a subtask" autocomplete="off" enterkeyhint="done" maxlength="500"></form>
+<div id="where"><label for="place">Clients</label><ul id="linked"></ul><select id="place"></select><p id="release"></p></div>
+<form id="when"><label for="until">Hide until</label><div><input id="until" type="datetime-local"><button class="quiet" id="hide">Hide</button></div></form>
+<footer><button type="button" class="quiet" id="close">Close</button><button type="button" class="quiet" id="move"></button><button type="button" class="quiet" id="show">Show now</button><button type="button" class="quiet" id="remove">Remove</button></footer>
+</section>
+</main>
+<button type="button" class="quiet" id="leave">Sign out</button>
+<script>
+// Signing in is what protects the budget here, so it does not ask for the local password as well.
+sessionStorage.setItem('sofi-key', 'online');
+{ const ready = new Promise(go => { window.sofiReady = go; }); window.sofiCloud = async (...ask) => (await ready)(...ask); }
+</script>
+<script type="module" src="cloud.js"></script>
+<script>
+{
+// Each ticket is one entry in data/sofi.json, kept by sofi.py:
+// {title, desc, done, order, doneAt, until, subs: [{id, title, done}], peek, tab, tickets, places, folders}. Only title, done and order are always there.
+// tab is 'work' or 'personal'. tickets are Azure numbers. places are the clients or folders it is linked to (missing = not settled,
+// [] = none, by choice), folders are what the tile opens.
+// peek lists the subtasks on the tile. Open tickets sort by order; done ones sit below, by doneAt. until (ms) keeps a ticket out of the list till then.
+const $ = id => document.getElementById(id);
+const list = $('list'), field = $('new'), note = $('note');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let saved = new Map();    // what the store last told us
+let writes = 0;           // counts what this page saved, to spot answers that are out of date
+const unsaved = new Map();// id -> changes on their way to the store (null = removed)
+const busy = new Set();
+const rows = new Map();   // id -> li
+let loaded = false, drag = null, away = false, open = null, wake = 0;
+
+let tab = localStorage.getItem('sofi-tab') === 'personal' ? 'personal' : 'work';
+let world = { places: [], releases: { clients: {} }, roots: [], work: '' };
+const unfiled = new Set();  // tickets whose folder should be looked at again once they are saved
+
+let part = localStorage.getItem('sofi-part') === 'budget' ? 'budget' : 'tasks'; // the two halves of Personal
+let key = sessionStorage.getItem('sofi-key') || '';  // opens the budget until this tab is closed, or 15 minutes pass untouched
+let stirred = true;
+const inBudget = () => tab === 'personal' && part === 'budget';
+
+async function api(path, method = 'GET', body) {
+  if (window.sofiCloud) return sofiCloud(path, method, body); // the online copy, without a local server
+  const headers = { 'X-Sofi': '1' };
+  if (key) headers['X-Budget'] = key;
+  if (key && path === 'budget' && stirred) { headers['X-Active'] = '1'; stirred = false; }
+  const res = await fetch('/api/' + path, { method, headers, body: body && JSON.stringify(body) });
+  const out = await res.json();
+  if (!res.ok) throw Object.assign(new Error(out.error), { status: res.status });
+  return out;
+}
+// Run something from a click, and say so plainly when it can't be done.
+const attempt = async work => {
+  try { say(''); return await work(); }
+  catch (e) { say(e instanceof TypeError ? 'Sofi is not running. Start it again, then reload.' : e.message); }
+};
+const newId = () => crypto.randomUUID();
+const inTab = t => (t.tab || 'work') === tab;
+const say = text => { note.textContent = text; };
+const find = id => tasks().find(t => t.id === id);
+const hiding = t => !t.done && t.until > Date.now();
+const mentions = text => [...text.matchAll(/(?<![\w/&])(?:ticket ?)?#(\d{4,})\b/gi)].map(m => m[1]);
+const tickets = t => [...new Set([...(t.tickets || []), ...mentions(t.title), ...mentions(t.desc || '')])];
+const day = ms => new Date(ms).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/* Data */
+function tasks() {
+  const all = new Map(saved);
+  for (const [id, change] of unsaved) {
+    if (change) all.set(id, { ...all.get(id), ...change }); else all.delete(id);
+  }
+  return [...all].map(([id, t]) => ({ id, ...t })).sort((a, b) =>
+    !!a.done - !!b.done || (a.done ? a.doneAt - b.doneAt : a.order - b.order) || (a.id < b.id ? -1 : 1));
+}
+
+function change(id, patch) {
+  unsaved.set(id, patch && { ...unsaved.get(id), ...patch });
+  render();
+  push(id);
+}
+
+// One write at a time per ticket; anything changed meanwhile goes in the next write.
+async function push(id) {
+  if (busy.has(id)) return;
+  busy.add(id);
+  try {
+    while (unsaved.has(id)) {
+      const sent = unsaved.get(id);
+      await (sent ? api('tasks/' + id, 'POST', sent) : api('tasks/' + id, 'DELETE'));
+      if (unsaved.get(id) === sent) {
+        if (sent) saved.set(id, { ...saved.get(id), ...sent }); else saved.delete(id);
+        unsaved.delete(id);
+      }
+    }
+    say('');
+    if (unfiled.has(id)) await file(id);
+  } catch (e) {
+    unfiled.delete(id);
+    const lost = unsaved.get(id);
+    unsaved.delete(id);
+    if (lost && !saved.has(id) && !field.value) field.value = lost.title;
+    say(e instanceof TypeError ? 'That change could not be saved. Please try again.' : e.message);
+  }
+  busy.delete(id);
+  writes++;
+  render();
+}
+
+// Ask for the ticket's folder to be found or made. It waits for the ticket itself to be saved first.
+async function file(id, choice = {}) {
+  unfiled.delete(id);
+  if (!saved.has(id)) return;
+  writes++;
+  try {
+    const { title, tab, tickets, places, folders } = await api(`tasks/${id}/file`, 'POST', choice);
+    saved.set(id, { ...saved.get(id), title, tab, tickets, places, folders });
+  }
+  catch (e) { say(e instanceof TypeError ? 'Sofi is not running. Start it again, then reload.' : e.message); }
+  writes++;
+  render();
+  draw();
+}
+function refile(id) {
+  unfiled.add(id);
+  if (!busy.has(id)) file(id);
+}
+
+function add(titles) {
+  if (!loaded) { say('Still connecting. Try again in a moment.'); return false; }
+  let order = Math.max(Date.now(), ...tasks().map(t => t.order + 1000));
+  for (const title of titles) { const id = newId(); unfiled.add(id); change(id, { title, done: false, order: order++, tab }); }
+  return true;
+}
+
+// Save the place a tile was dropped in, touching only that ticket when possible.
+function place(li) {
+  const open = [...list.children].filter(x => !x.classList.contains('done'));
+  const order = x => find(x.dataset.id)?.order;
+  const i = open.indexOf(li), a = open[i - 1] && order(open[i - 1]), b = open[i + 1] && order(open[i + 1]);
+  if (a === undefined && b === undefined) return;
+  const to = a === undefined ? b - 1000 : b === undefined ? a + 1000 : (a + b) / 2;
+  if (to !== a && to !== b) return change(li.dataset.id, { order: to });
+  const base = Date.now() - tasks().length * 1000, queue = open.map(x => x.dataset.id);
+  // Hidden tickets keep their place among the visible ones.
+  const ids = tasks().filter(t => !t.done && inTab(t)).map(t => hiding(t) ? t.id : queue.shift());
+  ids.forEach((id, n) => unsaved.set(id, { ...unsaved.get(id), order: base + n * 1000, around: true }));
+  render();
+  ids.forEach(push);
+}
+
+/* Tiles */
+function tile(id) {
+  const li = document.createElement('li');
+  li.dataset.id = id;
+  li.innerHTML = '<label><input type="checkbox"></label><div class="body"><button type="button" class="text"><span class="title"></span><span class="desc"></span></button><div class="meta"></div><div class="peek" role="group" aria-label="Subtasks"></div></div><button type="button" class="quiet lock"></button>' +
+    '<button type="button" class="grip"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 5h12M2 11h12"/></svg></button>';
+  const box = li.querySelector('input'), grip = li.querySelector('.grip');
+  box.id = 'check-' + id;
+  box.onchange = () => change(id, box.checked ? { done: true, doneAt: Date.now() } : { done: false });
+  li.querySelector('.text').onclick = () => open === id ? shut() : show(id, true);
+  li.onpointerdown = e => grab(e, li);
+  li.querySelector('.lock').onclick = () => {
+    const locked = !find(id).locked;
+    if (open === id) shut(false); // saves what was being typed first
+    change(id, { locked });
+  };
+  grip.onkeydown = e => {
+    const up = e.key === 'ArrowUp';
+    if (!up && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const other = up ? li.previousElementSibling : li.nextElementSibling;
+    if (!other || other.classList.contains('done') || away) return;
+    glide(() => up ? li.after(other) : li.before(other));
+    place(li);
+  };
+  return li;
+}
+
+function render() {
+  if (drag) return; // drawn again when that ends
+  const every = tasks().filter(inTab), hidden = every.filter(hiding).sort((a, b) => a.until - b.until);
+  const all = away ? hidden : every.filter(t => !hiding(t)), focus = document.activeElement;
+  clearTimeout(wake);
+  if (hidden.length) wake = setTimeout(render, Math.min(hidden[0].until - Date.now() + 50, 3600000));
+  $('view').hidden = !away && !hidden.length;
+  $('view').querySelector('span').textContent = away ? 'Back to list' : 'Hidden (' + hidden.length + ')';
+  $('view').querySelector('path').setAttribute('d', away ? 'M16 10H4M9 5l-5 5 5 5' : 'M3 3l14 14M8.3 4.7A8 8 0 0 1 10 4.5c4 0 6.6 3.2 7.5 5.5a10 10 0 0 1-2 3M5.3 6.3A10 10 0 0 0 2.5 10c.9 2.300 3.500 5.500 7.500 5.500a8 8 0 0 0 3.700-.9M8.400 8.400a2.250 2.250 0 0 0 3.200 3.200');
+  $('part').hidden = tab !== 'personal' || away;
+  for (const b of $('part').children) { b.setAttribute('aria-selected', b.dataset.part === part); b.tabIndex = b.dataset.part === part ? 0 : -1; }
+  $('add').hidden = away || inBudget();
+  list.hidden = $('tree').hidden = inBudget();
+  if (inBudget()) $('view').hidden = $('folders').hidden = true;
+  budget();
+  for (const b of $('tabs').children) { b.setAttribute('aria-selected', b.dataset.tab === tab); b.tabIndex = b.dataset.tab === tab ? 0 : -1; }
+  list.setAttribute('aria-label', away ? 'Hidden tickets, soonest first' : 'Tickets, most important first');
+  glide(() => {
+    const keep = new Set(all.map(t => t.id));
+    for (const [id, li] of rows) if (!keep.has(id)) { li.remove(); rows.delete(id); }
+    all.forEach((t, i) => {
+      let li = rows.get(t.id);
+      if (!li) rows.set(t.id, li = tile(t.id));
+      const title = li.querySelector('.title'), box = li.querySelector('input');
+      if (title.textContent !== t.title) {
+        title.textContent = t.title;
+        box.setAttribute('aria-label', 'Done: ' + t.title);
+        li.querySelector('.grip').setAttribute('aria-label', 'Move ' + t.title + '. Use the up and down arrow keys');
+      }
+      li.querySelector('.desc').textContent = t.desc || '';
+      meta(li, t);
+      peek(li, t);
+      box.checked = !!t.done;
+      box.disabled = li.querySelector('.peek').inert = !!t.locked;
+      lock(li, t);
+      li.classList.toggle('done', !!t.done);
+      li.classList.toggle('away', hiding(t));
+      li.classList.toggle('open', t.id === open);
+      if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
+    });
+  });
+  if (focus !== document.activeElement && focus.isConnected) focus.focus({ preventScroll: true });
+  const empty = away ? 'Nothing is hidden.' : hidden.length ? 'Nothing to do right now.' : 'Nothing here yet.';
+  if (/^Nothing /.test(note.textContent)) say('');
+  if (loaded && !inBudget() && !all.length && !note.textContent) say(empty);
+  fill();
+}
+
+// A lock that shows only when it is on, or under the pointer.
+function lock(li, t) {
+  const b = li.querySelector('.lock'), on = !!t.locked, name = (on ? 'Unlock ' : 'Lock ') + t.title;
+  li.classList.toggle('fixed', on);
+  if (b.title === (on ? 'Unlock' : 'Lock') && b.ariaLabel === name) return;
+  b.title = on ? 'Unlock' : 'Lock'; b.ariaLabel = name;
+  b.innerHTML = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 9h11v7.500h-11z${on ? 'M7 9V6.500a3 3 0 0 1 6 0V9' : 'M7 9V5.500a3 3 0 0 1 5.800-1'}"/></svg>`;
+}
+
+// The line under the text: ticket links, subtask count, and when a hidden ticket returns.
+function meta(li, t) {
+  const box = li.querySelector('.meta'), subs = t.subs || [], nums = tickets(t);
+  const key = JSON.stringify([nums, subs.map(s => s.done), !!t.peek, hiding(t) && t.until, t.folders, t.places, saved.has(t.id), !!t.locked]);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  const held = document.activeElement.matches('.count') && box.contains(document.activeElement);
+  box.replaceChildren(...nums.map(n => {
+    const a = document.createElement('a');
+    a.href = world.ticket + n; a.target = '_blank'; a.rel = 'noopener'; a.draggable = false;
+    a.className = 'ticket'; a.title = 'Open ticket ' + n; a.setAttribute('aria-label', 'Ticket ' + n);
+    a.innerHTML = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5h15v3.200a1.800 1.800 0 0 0 0 3.600V15h-15v-3.200a1.800 1.800 0 0 0 0-3.600z"/><path d="M12.500 5v10" stroke-dasharray="2 2"/></svg>';
+    a.append(n);
+    return a;
+  }));
+  const dirs = t.folders || [], ask = !t.locked && !dirs.length && nums.length && !t.places && (t.tab || 'work') === 'work' && saved.has(t.id);
+  if (dirs.length || ask) {
+    const row = document.createElement('span');
+    row.className = 'dirs';
+    row.innerHTML = '<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5c0-.8.7-1.5 1.5-1.5h3.5l2 2H16c.8 0 1.5.7 1.5 1.5V14c0 .8-.7 1.5-1.5 1.500H4c-.8 0-1.500-.7-1.500-1.500z"/></svg>';
+    const link = (name, hint, go) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'quiet dir'; b.textContent = name; b.title = hint; b.onclick = go;
+      row.append(b);
+    };
+    const most = dirs.length > 3 ? 2 : 3;
+    for (const d of dirs.slice(0, most)) link(short(d), 'Open ' + d, () => openDir(d));
+    if (dirs.length > most) link('+' + (dirs.length - most), dirs.slice(most).map(short).join(', '), () => show(t.id));
+    if (ask) link('Choose client', 'Link this ticket to a client', () => { show(t.id); $('place').focus(); });
+    box.append(row);
+  }
+  if (subs.length) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'quiet count';
+    b.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.500L9.500 7 5 11.500"/></svg>';
+    b.setAttribute('aria-expanded', !!t.peek);
+    b.append(`${subs.filter(s => s.done).length}/${subs.length} subtask${subs.length > 1 ? 's' : ''}`);
+    b.onclick = () => change(t.id, { peek: !t.peek });
+    box.append(b);
+    if (held) b.focus({ preventScroll: true });
+  }
+  if (hiding(t)) box.append('Until ' + day(t.until));
+}
+
+// The client's name for a ticket folder (its number is already on the tile), otherwise the folder's own name.
+function short(path) {
+  const last = path.split('/').pop(), at = /^\d{4}/.test(last) ? path.slice(0, -last.length - 1) : path;
+  return world.places.find(x => x.path === at)?.name || at.split('/').pop().replace(/^\./, '');
+}
+const openDir = path => attempt(() => api('open', 'POST', { path }));
+
+// The subtasks listed on the tile itself, when switched on.
+function peek(li, t) {
+  const box = li.querySelector('.peek'), items = t.peek && t.subs || [], key = JSON.stringify(items);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  const held = box.contains(document.activeElement) && document.activeElement.dataset.id;
+  box.replaceChildren(...items.map(s => {
+    const row = document.createElement('label'), tick = document.createElement('input'), text = document.createElement('span');
+    tick.type = 'checkbox'; tick.checked = s.done; tick.dataset.id = s.id;
+    tick.onchange = () => tickSub(t.id, s.id, tick.checked);
+    text.textContent = s.title;
+    row.classList.toggle('ticked', s.done);
+    row.append(tick, text);
+    return row;
+  }));
+  if (held) [...box.querySelectorAll('input')].find(x => x.dataset.id === held)?.focus({ preventScroll: true });
+}
+
+// Slide tiles from where they were to where they are now.
+function glide(move) {
+  const was = new Map([...list.children].map(li => [li, li.offsetTop]));
+  move();
+  if (still.matches) return;
+  for (const [li, top] of was) {
+    const by = top - li.offsetTop;
+    if (by && li.isConnected && li !== drag?.li)
+      li.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  }
+}
+
+/* The panel beside a tile. Text saves as it is typed. */
+const panel = $('panel'), title = $('title'), desc = $('desc'), subs = $('subs');
+let typing = 0, before = '';
+const text = t => t.title + '\n' + (t.desc || '');
+
+function show(id, write) {
+  if (open) shut(false);
+  open = id;
+  before = text(find(id));
+  panel.hidden = false;
+  $('folders').hidden = true;
+  document.querySelector('main').classList.add('sheet');
+  subs.replaceChildren();
+  title.value = desc.value = $('sub').value = '';
+  const t = find(id), at = new Date(hiding(t) ? t.until : new Date().setHours(33, 0, 0, 0));
+  $('until').value = new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  $('remove').textContent = 'Remove';
+  render();
+  // Level with its tile, moved up only as far as needed to stay on screen.
+  const main = panel.parentElement.getBoundingClientRect().top, tile = rows.get(id);
+  const y = tile ? tile.getBoundingClientRect().top : 16;
+  panel.style.top = Math.max(16, Math.min(y, innerHeight - 16 - panel.offsetHeight)) - main + 'px';
+  if (write && matchMedia('(hover: hover)').matches) { title.focus({ preventScroll: true }); title.setSelectionRange(9999, 9999); }
+  else panel.focus({ preventScroll: true });
+  if (innerWidth < 680) tile?.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' });
+}
+
+function shut(back = true) {
+  if (!open) return;
+  keep();
+  // Only once the typing is over, so a half-written number never gets a folder.
+  if (find(open) && text(find(open)) !== before) refile(open);
+  const li = rows.get(open);
+  open = null;
+  panel.hidden = true;
+  $('folders').hidden = !tree || inBudget();
+  document.querySelector('main').classList.remove('sheet');
+  render();
+  if (back) li?.querySelector('.text').focus({ preventScroll: true });
+}
+
+function fit() {
+  for (const el of [title, desc]) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+}
+
+// Bring the panel up to date without touching a field that is being typed in.
+function fill() {
+  if (!open) return;
+  const t = find(open), now = document.activeElement;
+  if (!t) { open = null; panel.hidden = true; $('folders').hidden = !tree || inBudget(); return; }
+  where(t);
+  panel.classList.toggle('fixed', !!t.locked);
+  for (const el of [title, desc, $('nums')]) el.readOnly = !!t.locked;
+  subs.inert = !!t.locked;
+  if (now !== title) title.value = t.title;
+  if (now !== desc) desc.value = t.desc || '';
+  fit();
+  $('show').hidden = !hiding(t);
+  $('hide').textContent = hiding(t) ? 'Save' : 'Hide';
+  $('when').hidden = !!t.done;
+  const items = t.subs || [], ids = new Set(items.map(s => s.id));
+  for (const li of [...subs.children]) if (!ids.has(li.dataset.id)) li.remove();
+  items.forEach((s, i) => {
+    let li = [...subs.children].find(x => x.dataset.id === s.id);
+    if (!li) {
+      li = document.createElement('li');
+      li.dataset.id = s.id;
+      li.innerHTML = '<label><input type="checkbox"></label><input maxlength="500" autocomplete="off" aria-label="Subtask">';
+      const [box, text] = li.querySelectorAll('input');
+      box.onchange = () => tickSub(open, s.id, box.checked);
+      text.onblur = () => nameSub(s.id, text.value.trim());
+      text.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('sub').focus(); } };
+      subs.insertBefore(li, subs.children[i] || null);
+    }
+    const [box, text] = li.querySelectorAll('input');
+    box.checked = s.done;
+    box.setAttribute('aria-label', 'Done: ' + s.title);
+    li.classList.toggle('done', s.done);
+    if (now !== text) text.value = s.title;
+  });
+}
+
+// Save title and description if they changed. A blank title is never saved.
+function keep() {
+  clearTimeout(typing);
+  const t = open && find(open);
+  if (!t) return;
+  const patch = {}, name = title.value.replace(/\s+/g, ' ').trim(), more = desc.value.trim();
+  if (name && name !== t.title) patch.title = name;
+  if (more !== (t.desc || '')) patch.desc = more;
+  if (Object.keys(patch).length) change(open, patch);
+}
+for (const el of [title, desc]) {
+  el.oninput = () => { fit(); clearTimeout(typing); typing = setTimeout(keep, 500); };
+  el.onblur = () => { keep(); fill(); };
+}
+title.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); desc.focus(); } };
+
+const finished = items => items.length > 0 && items.every(s => s.done);
+
+// Checking the last subtask completes the ticket; reopening one reopens it.
+function tickSub(ticket, id, done) {
+  const t = find(ticket), was = t.subs, now = was.map(s => s.id === id ? { ...s, done } : s), patch = { subs: now };
+  if (!t.done && finished(now)) Object.assign(patch, { done: true, doneAt: Date.now() });
+  if (t.done && finished(was)) patch.done = false;
+  change(ticket, patch);
+}
+// Clearing a subtask's text removes it.
+function nameSub(id, name) {
+  const t = open && find(open), s = t?.subs?.find(x => x.id === id);
+  if (!s || s.title === name) return;
+  change(open, { subs: name ? t.subs.map(x => x === s ? { ...s, title: name } : x) : t.subs.filter(x => x !== s) });
+}
+$('addsub').onsubmit = e => {
+  e.preventDefault();
+  const name = $('sub').value.trim(), t = find(open);
+  if (!name || !t) return;
+  $('sub').value = '';
+  const was = t.subs || [], patch = { subs: [...was, { id: newId(), title: name, done: false }] };
+  if (t.done && finished(was)) patch.done = false;
+  change(open, patch);
+};
+
+$('when').onsubmit = e => {
+  e.preventDefault();
+  const until = new Date($('until').value).getTime(), id = open;
+  if (!(until > Date.now())) { $('until').setCustomValidity('Pick a time in the future.'); $('until').reportValidity(); return; }
+  shut(false);
+  change(id, { until });
+};
+$('until').oninput = () => $('until').setCustomValidity('');
+$('show').onclick = () => { const id = open; shut(false); change(id, { until: null }); };
+$('remove').onclick = () => {
+  if ($('remove').textContent === 'Remove') { $('remove').textContent = 'Remove for good?'; return; }
+  const id = open;
+  shut(false);
+  change(id, null);
+};
+// The folder a ticket is filed under, and what that client is running.
+function where(t) {
+  const work = (t.tab || 'work') === 'work', pick = $('place'), key = JSON.stringify([world.places, t.tab, t.places]);
+  const nums = (t.tickets || []).join(', ');
+  if (document.activeElement !== $('nums')) $('nums').value = nums;
+  $('move').textContent = work ? 'To Personal' : 'To Work';
+  if (pick.dataset.key === key) return;
+  pick.dataset.key = key;
+  const mine = t.places || [], groups = new Map();
+  document.querySelector('#where label').textContent = work ? 'Clients' : 'Folders';
+  for (const p of world.places) if ((p.tab === 'both' || p.tab === (t.tab || 'work')) && !mine.includes(p.path)) {
+    if (!groups.has(p.group)) { const g = document.createElement('optgroup'); g.label = p.group; groups.set(p.group, g); }
+    groups.get(p.group).append(new Option(p.name, p.path));
+  }
+  pick.replaceChildren(new Option(mine.length ? 'Add another' : work ? 'Choose a client' : 'Choose a folder', ''), ...groups.values());
+  let runs = false;
+  $('linked').replaceChildren(...mine.map(path => {
+    const li = document.createElement('li'), text = document.createElement('span'), x = document.createElement('button');
+    const run = world.releases.clients[path];
+    text.append(short(path));
+    if (run) {
+      runs = true;
+      const s = document.createElement('small');
+      s.textContent = [run.portal && 'Portal ' + run.portal, run.gateway && 'Gateway ' + run.gateway].filter(Boolean).join(', ');
+      text.append(s);
+    }
+    x.type = 'button'; x.className = 'quiet'; x.textContent = '×'; x.setAttribute('aria-label', 'Unlink ' + short(path));
+    x.onclick = () => link(find(open).places.filter(p => p !== path));
+    li.append(text, x);
+    return li;
+  }));
+  $('release').replaceChildren();
+  if (runs) {
+    const a = document.createElement('a');
+    a.href = world.releases.sheet; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Release sheet, ' + world.releases.as_of;
+    $('release').append(a);
+  }
+}
+async function link(places) {
+  const id = open;
+  keep();
+  before = text(find(id));
+  while (busy.has(id)) await new Promise(r => setTimeout(r, 30)); // let the words be saved first
+  await file(id, { places });
+}
+$('place').onchange = () => link([...(find(open).places || []), $('place').value]);
+// Ticket numbers are saved when the field is left, so a half-written one never gets a folder.
+$('nums').onchange = () => {
+  const now = $('nums').value.match(/\d{4,}/g) || [], t = find(open);
+  if (now.join() === (t.tickets || []).join()) return;
+  unfiled.add(open);
+  change(open, { tickets: [...new Set(now)] });
+};
+$('nums').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('nums').blur(); } };
+$('move').onclick = () => {
+  const id = open, t = find(id);
+  shut(false);
+  file(id, { tab: (t.tab || 'work') === 'work' ? 'personal' : 'work' });
+};
+
+/* Tabs */
+for (const b of $('tabs').children) b.onclick = () => {
+  if (b.dataset.tab === tab) return;
+  shut(false);
+  tab = b.dataset.tab; away = false;
+  localStorage.setItem('sofi-tab', tab);
+  render();
+  draw();
+  if (inBudget() && !key) $('pass').focus();
+};
+for (const b of $('part').children) b.onclick = () => {
+  if (b.dataset.part === part) return;
+  shut(false);
+  part = b.dataset.part;
+  localStorage.setItem('sofi-part', part);
+  say('');
+  render();
+  draw();
+  if (inBudget() && !key) $('pass').focus();
+};
+$('part').onkeydown = e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const other = [...$('part').children].find(b => b.dataset.part !== part);
+  other.click(); if (key || !inBudget()) other.focus();
+};
+$('tabs').onkeydown = e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const other = [...$('tabs').children].find(b => b.dataset.tab !== tab);
+  other.click(); other.focus();
+};
+
+/* Folders: a tree that stays shut until asked for. Only folders are listed; a click on Open shows the files. */
+let tree = localStorage.getItem('sofi-tree') === '1';
+const spread = new Set();   // paths that are expanded
+let drawing = 0;
+$('tree').onclick = () => {
+  if (open) { shut(false); tree = true; } else tree = !tree;
+  localStorage.setItem('sofi-tree', tree ? '1' : '0');
+  draw();
+};
+async function draw() {
+  $('tree').setAttribute('aria-expanded', tree);
+  $('folders').hidden = !tree || !!open || inBudget();
+  if (!tree || inBudget()) return;
+  const turn = ++drawing, linked = new Map(tasks().flatMap(t => (t.folders || []).filter(f => !t.places?.includes(f)).map(f => [f, t.title])));
+  const level = async items => {
+    const ul = document.createElement('ul');
+    ul.append(...await Promise.all(items.map(async f => {
+      const li = document.createElement('li'), row = document.createElement('div'), name = document.createElement('button'), go = document.createElement('button');
+      const more = f.more !== false, wide = more && spread.has(f.path);
+      row.className = 'row' + (f.name.startsWith('.') ? ' dim' : '');
+      name.type = go.type = 'button'; name.className = 'name'; go.className = 'act'; go.textContent = 'Open';
+      name.dataset.path = f.path;
+      name.innerHTML = more ? '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.500L9.500 7 5 11.500"/></svg>' : '<i></i>';
+      const label = document.createElement('span');
+      label.append(f.name.replace(/^[._]/, ''));
+      if (linked.has(f.path)) { const s = document.createElement('small'); s.textContent = linked.get(f.path); label.append(s); }
+      name.append(label);
+      if (more) name.setAttribute('aria-expanded', wide);
+      name.onclick = () => {
+        if (!more) return openDir(f.path);
+        spread.has(f.path) ? spread.delete(f.path) : spread.add(f.path);
+        draw();
+      };
+      go.setAttribute('aria-label', 'Open ' + f.name);
+      go.onclick = () => openDir(f.path);
+      row.append(name, go);
+      if (f.added) {
+        const x = document.createElement('button');
+        x.type = 'button'; x.className = 'act'; x.textContent = 'Unlist'; x.title = 'Takes it off this list. The folder itself stays.';
+        x.onclick = () => attempt(async () => { await api('roots', 'DELETE', { path: f.path }); await refresh(); });
+        row.append(x);
+      }
+      li.append(row);
+      if (wide) li.append(await level((await api('tree?path=' + encodeURIComponent(f.path))).folders));
+      return li;
+    })));
+    return ul;
+  };
+  const ul = await attempt(() => level(world.roots));
+  if (!ul || turn !== drawing) return;
+  const box = $('folders'), held = box.contains(document.activeElement) && document.activeElement.dataset.path;
+  box.querySelector('ul').replaceWith(ul);
+  if (held) [...box.querySelectorAll('.name')].find(b => b.dataset.path === held)?.focus({ preventScroll: true });
+}
+$('addroot').onclick = () => attempt(async () => { await api('roots', 'POST'); await refresh(); });
+
+$('close').onclick = () => shut();
+$('view').onclick = () => { shut(false); away = !away; render(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && open && !e.isComposing) shut(); });
+addEventListener('pointerdown', e => { if (open && !panel.contains(e.target) && !e.target.closest('#list li')) shut(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && loaded) { refresh().catch(() => {}); loadBudget(); } });
+
+/* Drag: by mouse from anywhere on the tile, by touch from the handle so the page still scrolls. */
+function grab(e, li) {
+  if (drag || e.button || li.matches('.done,.away,.fixed') || e.target.closest('label,a,.count,.lock')) return;
+  if (e.pointerType === 'touch' && !e.target.closest('.grip')) return;
+  const from = e.clientY + scrollY, top = li.offsetTop;
+  let y = e.clientY, moved = false, frame = 0;
+  const follow = () => {
+    let at = y + scrollY - from + top;
+    for (;;) {
+      const prev = li.previousElementSibling, next = li.nextElementSibling;
+      if (prev && at < prev.offsetTop + prev.offsetHeight / 2) glide(() => li.after(prev));
+      else if (next && !next.classList.contains('done') && at + li.offsetHeight > next.offsetTop + next.offsetHeight / 2) glide(() => li.before(next));
+      else break;
+    }
+    li.style.transform = `translateY(${at - li.offsetTop}px)`;
+  };
+  const tick = () => {
+    const by = y < 60 ? -8 : y > innerHeight - 60 ? 8 : 0;
+    if (by) { scrollBy(0, by); follow(); }
+    frame = requestAnimationFrame(tick);
+  };
+  const move = e2 => {
+    if (e2.pointerId !== e.pointerId) return;
+    y = e2.clientY;
+    if (!moved) {
+      if (Math.abs(y + scrollY - from) < 5) return;
+      moved = true; drag = { li };
+      li.classList.add('drag');
+      tick();
+    }
+    follow();
+  };
+  const drop = e2 => {
+    if (e2.pointerId !== undefined && e2.pointerId !== e.pointerId) return;
+    for (const [n, f] of events) removeEventListener(n, f);
+    if (!moved) return;
+    cancelAnimationFrame(frame);
+    const lift = li.style.transform;
+    li.style.transform = '';
+    li.classList.remove('drag');
+    drag = null;
+    if (!still.matches) li.animate([{ transform: lift }, { transform: 'none' }], { duration: 150, easing: 'ease-out' });
+    // The click that ends a drag must not open the editor.
+    const stop = c => { c.stopPropagation(); c.preventDefault(); };
+    addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', stop, true));
+    if (e2.type === 'pointerup' && li.isConnected && li.offsetTop !== top) place(li);
+    else render();
+  };
+  const events = [['pointermove', move], ['pointerup', drop], ['pointercancel', drop], ['blur', drop]];
+  for (const [n, f] of events) addEventListener(n, f);
+}
+
+/* Adding: one at a time, or paste several lines for one ticket each. */
+$('add').onsubmit = e => {
+  e.preventDefault();
+  const title = field.value.trim();
+  if (title && add([title])) field.value = '';
+};
+field.onpaste = e => {
+  const lines = e.clipboardData.getData('text').split(/\r?\n/).map(s => s.trim().slice(0, 500)).filter(Boolean);
+  if (lines.length > 1 && add(lines)) e.preventDefault();
+};
+
+/* The budget is kept by Sofi and only handed over for the key that the password gives. */
+let had = '';
+async function loadBudget() {
+  if (!key) return;
+  const at = writes;
+  try {
+    const now = await api('budget'), all = JSON.stringify(now);
+    if (at !== writes || all === had || drag) return;
+    had = all;
+    world.budget = now;
+    render();
+  } catch (e) { if (e.status === 401) forget(); }
+}
+// Lock it: nothing of it stays behind in the page.
+function forget() {
+  key = had = ''; world.budget = null; undo = closing = null;
+  sessionStorage.removeItem('sofi-key');
+  for (const map of [costs, dues, stops, settled]) { for (const el of map.values()) el.remove(); map.clear(); }
+  for (const id of ['binned', 'spentrows', 'planned']) { $(id).replaceChildren(); delete $(id).dataset.key; }
+  for (const el of $('budget').querySelectorAll('input')) el.value = '';
+  for (const el of $('budget').querySelectorAll('dd,.line span')) el.textContent = '';
+  $('which').textContent = ''; $('change').hidden = true;
+  render();
+}
+$('gate').onsubmit = async e => {
+  e.preventDefault();
+  const password = $('pass').value;
+  if (!password) return;
+  try {
+    key = (await api('unlock', 'POST', { password })).key;
+    sessionStorage.setItem('sofi-key', key);
+    $('pass').value = $('bad').textContent = '';
+    stirred = true;
+    await loadBudget();
+    $('bought').focus();
+  } catch (err) { $('bad').textContent = err instanceof TypeError ? 'Sofi is not running. Start it again, then reload.' : err.message; $('pass').select(); }
+};
+$('shutit').onclick = () => { api('lock', 'POST').catch(() => {}); forget(); $('pass').focus(); };
+for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, () => { stirred = true; }, { passive: true, capture: true });
+$('newpass').onclick = () => { $('change').hidden = !$('change').hidden; $('newpass').setAttribute('aria-expanded', !$('change').hidden); if (!$('change').hidden) $('oldpass').focus(); };
+$('change').onsubmit = e => {
+  e.preventDefault();
+  attempt(async () => {
+    const out = await api('password', 'POST', { old: $('oldpass').value, new: $('nextpass').value });
+    key = out.key; sessionStorage.setItem('sofi-key', key);
+    $('oldpass').value = $('nextpass').value = '';
+    $('change').hidden = true;
+    say('Password changed.');
+  }).then(() => scrollTo({ top: 0 }));
+};
+$('fresh').onclick = () => {
+  if ($('fresh').textContent === 'Start a new month') { $('fresh').textContent = 'Clear what was spent and start again?'; return; }
+  $('fresh').textContent = 'Start a new month';
+  send('month', 'POST');
+};
+$('fresh').onblur = () => { $('fresh').textContent = 'Start a new month'; };
+
+/* What was really spent. An entry for a planned expense uses up its plan; anything else is unplanned. */
+const logged = id => cents((world.budget.spent || []).reduce((n, e) => e.item === id ? n + e.amount : n, 0));
+// What is still to pay of an expense.
+function takes(i) {
+  const s = logged(i.id);
+  return [cents(Math.max(i.amount - s, 0)), cents(Math.max((i.high || i.amount) - s, 0))];
+}
+let closing = null; // the expense being finished, once its amount is typed
+let undo = null, plain = false; // plain: count it as unplanned although the name looks like a planned one
+// "chai 150" works too, without going to the second field.
+function typed() {
+  const whole = $('bought').value.trim(), amount = $('paidout').value.trim(), m = !amount && whole.match(/^(.*\S)\s+([\d.,]+k?)$/i);
+  const exact = m && world.budget.items.some(i => i.title.toLowerCase() === whole.toLowerCase());
+  return m && !exact ? { title: m[1], amount: m[2] } : { title: whole, amount };
+}
+function planned(title) {
+  const t = title.toLowerCase(), all = world.budget.items.filter(i => !i.paid);
+  const same = all.find(i => i.title.toLowerCase() === t);
+  if (same || t.length < 3) return same;
+  const words = t.split(/\s+/), like = all.filter(i => { const its = i.title.toLowerCase().split(/\s+/); return words.every(w => its.some(x => x.startsWith(w))); });
+  return like.length === 1 ? like[0] : undefined;
+}
+function which() {
+  const { title } = typed(), i = title && planned(title), b = $('which');
+  if (title) undo = null;
+  b.textContent = undo ? undo.text + ' Undo' : !title ? '' : closing && i?.id === closing ? 'How much was ' + i.title + ' in the end?' : !i ? 'Unexpected' : plain ? 'Unexpected. Count it towards ' + i.title + ' instead'
+    : 'Counts towards ' + i.title + '. Make it unexpected';
+}
+$('bought').oninput = () => { plain = false; closing = null; which(); };
+$('paidout').oninput = which;
+$('which').onclick = async () => {
+  if (undo) { const { id } = undo; undo = null; await send('spent/' + id, 'DELETE'); which(); }
+  else if (!closing && planned(typed().title)) { plain = !plain; which(); }
+};
+$('log').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('bought'), price = $('paidout'), { title, amount: text } = typed();
+  if (!title) return name.focus();
+  if (!text) return price.focus();
+  const amount = sum(text), item = plain ? undefined : planned(title), id = newId(), done = !!closing && item?.id === closing, kept = [name.value, price.value];
+  if (!(amount > 0)) return wrong(price, '350 or 200+150');
+  name.value = price.value = ''; plain = false; closing = null;
+  name.focus();
+  if (await send('spent/' + id, 'POST', { title: item ? item.title : title, amount, ...item && { item: item.id }, ...done && { done } })) {
+    if (!name.value) { undo = { id, text: money(amount) + (item ? ' on ' + item.title + '.' : ' on ' + title + ', unexpected.') }; which(); }
+  } else if (!name.value) { [name.value, price.value] = kept; which(); }
+};
+// Ticked off: with nothing recorded, a fixed amount counts as spent. A range has to say how much it was.
+function tickOff(id, box) {
+  const i = world.budget.items.find(i => i.id === id);
+  if (box.checked && !i.due && !logged(id) && (i.high || !i.amount)) {
+    box.checked = false;
+    $('bought').value = i.title; plain = false; undo = null; closing = id; which();
+    $('log').scrollIntoView({ block: 'center' });
+    return $('paidout').focus();
+  }
+  return setExpense(id, { tick: box.checked });
+}
+// The expensed tiles: planned ones that are done, and everything unexpected.
+const settled = new Map();
+function expensed() {
+  const now = document.activeElement, items = world.budget.items, all = [];
+  for (const e of world.budget.spent || []) {
+    const i = items.find(i => i.id === e.item);
+    if (!i) all.push({ id: e.id, title: e.title, amount: e.amount, tag: 'unexpected' });
+    else if ((i.finished || i.paid) && !all.some(x => x.id === i.id)) all.push({ id: i.id, title: i.title, amount: logged(i.id), tag: i.due ? 'debt' : '', plan: true });
+  }
+  const keep = new Set(all.map(x => x.id));
+  for (const [id, li] of settled) if (!keep.has(id)) { li.remove(); settled.delete(id); }
+  $('donehint').hidden = !!all.length;
+  all.forEach((x, n) => {
+    let li = settled.get(x.id);
+    if (!li) {
+      settled.set(x.id, li = document.createElement('li'));
+      li.dataset.id = x.id;
+      li.innerHTML = '<span class="text"></span><span class="tag"></span><input class="amount" autocomplete="off" maxlength="100"><button type="button" class="quiet"></button>';
+      const amount = li.querySelector('input'), b = li.querySelector('button');
+      amount.onchange = () => { const v = sum(amount.value); v > 0 ? x.plan ? setExpense(x.id, { actual: v }) : send('spent/' + x.id, 'POST', { amount: v }) : wrong(amount, '350 or 200+150'); };
+      amount.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) amount.blur(); };
+      amount.onfocus = () => amount.select();
+      b.innerHTML = x.plan ? '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500L2.500 7 6 10.500M2.500 7H10a3.500 3 0 0 1 0 6H8"/></svg>' : '×';
+      b.title = x.plan ? 'Back to planned' : 'Remove'; b.setAttribute('aria-label', b.title + ': ' + x.title);
+      b.onclick = () => x.plan ? setExpense(x.id, { tick: false }) : send('spent/' + x.id, 'DELETE');
+      li.onpointerdown = e => x.plan && lift(e, li);
+      if (!x.plan) li.style.cursor = 'default';
+    }
+    const amount = li.querySelector('input');
+    li.querySelector('.text').textContent = li.querySelector('.text').title = x.title;
+    li.querySelector('.tag').textContent = x.tag;
+    amount.readOnly = x.tag === 'debt';
+    amount.setAttribute('aria-label', 'Spent on ' + x.title);
+    if (amount !== now) { amount.value = money(x.amount); amount.setCustomValidity(''); }
+    if ($('expensed').children[n] !== li) $('expensed').insertBefore(li, $('expensed').children[n] || null);
+  });
+}
+function history() {
+  const all = world.budget.spent || [], wide = $('spentlist').getAttribute('aria-expanded') === 'true', id = JSON.stringify([all, world.budget.items.map(i => i.id), month()]);
+  $('spentlist').hidden = !all.length;
+  $('spentlist').querySelector('span').textContent = 'Every payment (' + all.length + ')';
+  $('spentrows').hidden = !wide || !all.length;
+  if ($('spentrows').dataset.key === id) return;
+  $('spentrows').dataset.key = id;
+  $('spentrows').replaceChildren(...all.map(e => {
+    const li = document.createElement('li'), at = document.createElement('time'), name = document.createElement('span'), amount = document.createElement('b'), x = document.createElement('button');
+    at.textContent = new Date(e.on).toLocaleDateString('en', { month: 'short', day: 'numeric' });
+    at.title = new Date(e.on).toLocaleString();
+    name.textContent = e.title; amount.textContent = money(e.amount);
+    x.type = 'button'; x.className = 'quiet'; x.textContent = 'Remove'; x.setAttribute('aria-label', 'Remove ' + money(e.amount) + ' on ' + e.title);
+    x.onclick = () => { undo = null; which(); send('spent/' + e.id, 'DELETE'); };
+    li.append(at, name);
+    if (!world.budget.items.some(i => i.id === e.item)) { const tag = document.createElement('i'); tag.textContent = 'unexpected'; li.append(tag); }
+    li.append(amount, x);
+    return li;
+  }));
+}
+$('spentlist').onclick = () => { $('spentlist').setAttribute('aria-expanded', $('spentlist').getAttribute('aria-expanded') !== 'true'); history(); };
+
+/* The plan. Going down the list, each expense counts if it still fits in what is left; the others are set aside. */
+const fits = $('fits'), over = $('over'), maybe = $('maybe'), costs = new Map(); // id -> li
+const money = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+const cents = n => Math.round(n * 100) / 100;
+// 1500, 1,500, 75k or 50000+2500. NaN for anything else.
+function sum(text) {
+  const t = text.replace(/[\s,]/g, '');
+  if (!/^\d*\.?\d+k?([+-]\d*\.?\d+k?)*$/i.test(t)) return NaN;
+  return cents(t.match(/[+-]?[\d.]+k?/gi).reduce((all, x) => all + parseFloat(x) * (/k$/i.test(x) ? 1000 : 1), 0));
+}
+// One amount, or a range such as 5000-8000 or 5k to 8k. A ~ in front marks a guess. Nothing typed is 0.
+function range(text) {
+  const t = text.trim(), guess = t.startsWith('~'), parts = t.replace(/^~/, '').split(/\s*(?:[-–—]|to)\s*/i).map(sum);
+  if (!t) return { amount: 0 };
+  if (parts.length > 2 || parts.some(isNaN)) return null;
+  const [amount, high] = parts.sort((a, b) => a - b);
+  return { amount, ...high > amount && { high }, ...guess && { guess } };
+}
+const between = (a, b) => money(a) + (b > a ? '–' + money(b) : '');
+const cost = i => i.amount || i.high ? (i.guess ? '~' : '') + between(i.amount, i.high) : '';
+function wrong(el, how = '1500, or a range such as 5000-8000') {
+  el.setCustomValidity('Type a number, such as ' + how + '.');
+  el.reportValidity();
+  el.addEventListener('input', () => el.setCustomValidity(''), { once: true });
+}
+let turn = Promise.resolve();
+// One change at a time, in the order they were made.
+const spend = (path, method, body) => send('budget' + path, method, body);
+function send(path, method, body) {
+  return turn = turn.then(() => attempt(async () => {
+    writes++;
+    // Kept apart from world until it is here: refresh may put a new world in place meanwhile.
+    try { const now = await api(path, method, body); world.budget = now; had = JSON.stringify(now); return true; }
+    catch (e) { if (e.status === 401) forget(); throw e; }
+    finally { writes++; budget(); }
+  }));
+}
+const setExpense = (id, body) => spend('/' + id, 'POST', body);
+
+function expense(id) {
+  const li = document.createElement('li');
+  li.innerHTML = '<label><input type="checkbox"></label><input maxlength="200" autocomplete="off" aria-label="Expense"><span class="tag"></span><input class="amount" autocomplete="off" maxlength="100" placeholder="Amount"><button type="button" class="quiet lock"></button><button type="button" class="quiet drop"></button>' +
+    '<button type="button" class="grip"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 5h12M2 11h12"/></svg></button>';
+  li.dataset.id = id;
+  const [box, name, amount] = li.querySelectorAll('input'), [bolt, x, grip] = li.querySelectorAll('button');
+  box.onchange = () => tickOff(id, box);
+  bolt.onclick = () => toggle(id);
+  name.onchange = () => { const title = name.value.trim(); title ? setExpense(id, { title }) : budget(); };
+  amount.onchange = () => {
+    const n = range(amount.value);
+    n ? setExpense(id, n) : wrong(amount);
+  };
+  for (const el of [name, amount]) el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) el.blur(); };
+  amount.onfocus = () => amount.select();
+  x.textContent = '×';
+  x.onclick = () => spend('/' + id, 'DELETE'); // it goes to the removed list, so there is nothing to confirm
+  grip.onkeydown = e => {
+    const i = world.budget.items.find(i => i.id === id);
+    if (e.key === 'ArrowLeft' && !i.due && !i.optional || e.key === 'ArrowRight' && i.optional) { e.preventDefault(); return setExpense(id, { optional: !i.optional }); }
+    if (i.locked || e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const seen = (i.optional ? [...maybe.children] : [...fits.children, ...over.children]).map(l => l.dataset.id), at = seen.indexOf(id);
+    const other = seen[at + (e.key === 'ArrowUp' ? -1 : 1)];
+    if (other) setExpense(id, { before: e.key === 'ArrowUp' ? other : after(other, id) });
+  };
+  li.onpointerdown = e => lift(e, li);
+  return li;
+}
+/* Debts: what is owed, by the month it is due. A debt due by now is also a row in the budget. They are one and the same, so it
+   never counts twice; moving it to a later month takes it out of the budget until then. An unpaid one moves along by itself. */
+const month = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const later = (m, by) => { const [y, n] = m.split('-').map(Number); return month(new Date(y, n - 1 + by)); };
+const called = m => { const [y, n] = m.split('-').map(Number); return new Date(y, n - 1).toLocaleString('en', { month: 'long' }); };
+// An optional one counts once money has gone to it. Paid debts stay until a new month is started.
+const counts = i => (!i.optional || logged(i.id) > 0) && (!i.due || i.due <= month());
+const when = i => i.due < month() ? month() : i.due;
+const dues = new Map(), stops = new Map(); // id -> li, month -> its part of the timeline
+
+function debt(id) {
+  const li = document.createElement('li'), arrow = d => `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  li.innerHTML = '<label><input type="checkbox"></label><input maxlength="200" autocomplete="off" aria-label="Debt"><input class="amount" autocomplete="off" maxlength="100" placeholder="Amount"><button type="button" class="quiet lock"></button><button type="button" class="quiet drop">×</button>' +
+    `<button type="button" class="quiet back">${arrow('M9 2.500L4.500 7 9 11.500')}</button><button type="button" class="quiet next">${arrow('M5 2.500L9.500 7 5 11.500')}</button>`;
+  li.dataset.id = id;
+  const [box, name, amount] = li.querySelectorAll('input'), mine = () => world.budget.items.find(i => i.id === id);
+  box.onchange = () => tickOff(id, box);
+  name.onchange = () => { const title = name.value.trim(); title ? setExpense(id, { title }) : budget(); };
+  amount.onchange = () => { const n = range(amount.value); n ? setExpense(id, n) : wrong(amount); };
+  for (const el of [name, amount]) el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) el.blur(); };
+  amount.onfocus = () => amount.select();
+  li.querySelector('.lock').onclick = () => toggle(id);
+  li.querySelector('.drop').onclick = () => spend('/' + id, 'DELETE');
+  li.querySelector('.back').onclick = () => setExpense(id, { due: later(when(mine()), -1) });
+  li.querySelector('.next').onclick = () => setExpense(id, { due: later(when(mine()), 1) });
+  return li;
+}
+function debts(mask) {
+  const all = world.budget.items.filter(i => i.due), now = document.activeElement, first = month();
+  const last = all.reduce((m, i) => when(i) > m ? when(i) : m, later(first, 3)), keep = new Set(all.map(i => i.id)), months = [];
+  for (let m = first; m <= last; m = later(m, 1)) months.push(m);
+  for (const [id, li] of dues) if (!keep.has(id)) { li.remove(); dues.delete(id); }
+  for (const [m, el] of stops) if (!months.includes(m)) { el.remove(); stops.delete(m); }
+  const total = items => { const open = items.filter(i => !i.paid); return between(cents(open.reduce((n, i) => n + i.amount - logged(i.id), 0)), cents(open.reduce((n, i) => n + (i.high || i.amount) - logged(i.id), 0))); };
+  months.forEach((m, at) => {
+    let el = stops.get(m);
+    if (!el) {
+      stops.set(m, el = document.createElement('div'));
+      el.className = 'month';
+      el.innerHTML = '<h4></h4><span></span><ul></ul>';
+      el.querySelector('h4').textContent = called(m);
+      el.querySelector('ul').setAttribute('aria-label', 'Due in ' + called(m));
+    }
+    if ($('months').children[at] !== el) $('months').insertBefore(el, $('months').children[at] || null);
+    const mine = all.filter(i => when(i) === m), ul = el.querySelector('ul');
+    el.classList.toggle('due', mine.some(i => !i.paid));
+    el.querySelector('span').textContent = mine.filter(i => !i.paid).length > 1 ? mask(total(mine)) : '';
+    mine.forEach((i, n) => {
+      let li = dues.get(i.id);
+      if (!li) dues.set(i.id, li = debt(i.id));
+      const [box, name, amount] = li.querySelectorAll('input'), [, x, back, next] = li.querySelectorAll('button');
+      lock(li, i);
+      name.readOnly = amount.readOnly = !!i.locked;
+      box.checked = !!i.paid; box.setAttribute('aria-label', 'Paid: ' + i.title); box.parentElement.title = i.paid ? 'Paid' : 'Mark as paid';
+      li.classList.toggle('paid', !!i.paid);
+      if (name !== now) name.value = name.title = i.title;
+      if (amount !== now) { amount.value = cost(i); amount.setCustomValidity(''); }
+      amount.setAttribute('aria-label', 'Amount for ' + i.title);
+      x.setAttribute('aria-label', 'Remove ' + i.title);
+      back.hidden = m === first || !!i.paid; next.hidden = !!i.paid;
+      next.title = 'Move to ' + called(later(m, 1)); back.title = 'Move to ' + called(later(m, -1));
+      next.setAttribute('aria-label', next.title + ': ' + i.title); back.setAttribute('aria-label', back.title + ': ' + i.title);
+      if (ul.children[n] !== li) ul.insertBefore(li, ul.children[n] || null);
+    });
+  });
+  $('debts').querySelector('span').textContent = all.some(i => !i.paid) ? mask(total(all)) : '';
+  if ($('due').dataset.from !== first) {
+    $('due').dataset.from = first;
+    $('due').replaceChildren(...Array.from({ length: 12 }, (_, n) => new Option(called(later(first, n)), later(first, n))));
+  }
+  if (now !== document.activeElement && now.isConnected) now.focus({ preventScroll: true });
+}
+$('owe').onsubmit = async e => {
+  e.preventDefault();
+  const who = $('who'), owed = $('owed'), title = who.value.trim(), typed = owed.value.trim(), amount = range(typed);
+  if (!title) return who.focus();
+  if (!typed) return owed.focus();
+  if (!amount) return wrong(owed);
+  who.value = owed.value = '';
+  who.focus();
+  // First in the list, so that it counts before anything optional once it is due.
+  const top = world.budget.items[0];
+  if (!await setExpense(newId(), { title, ...amount, due: $('due').value, ...top && { before: top.id } }) && !who.value) { who.value = title; owed.value = typed; }
+};
+
+$('spare').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('extra'), price = $('extracost'), title = name.value.trim(), typed = price.value.trim(), amount = range(typed);
+  if (!title) return name.focus();
+  if (!typed && document.activeElement === name) return price.focus();
+  if (!amount) return wrong(price);
+  name.value = price.value = '';
+  name.focus();
+  if (!await setExpense(newId(), { title, ...amount, optional: true }) && !name.value) { name.value = title; price.value = typed; }
+};
+
+// Removed expenses stay in a list that is shut until asked for.
+function removed() {
+  const items = world.budget.bin || [], key = JSON.stringify(items), wide = $('bin').getAttribute('aria-expanded') === 'true';
+  $('bin').hidden = !items.length;
+  $('bin').querySelector('span').textContent = 'Removed (' + items.length + ')';
+  $('binned').hidden = !wide || !items.length;
+  if ($('binned').dataset.key === key) return;
+  $('binned').dataset.key = key;
+  $('binned').replaceChildren(...items.map(i => {
+    const li = document.createElement('li'), name = document.createElement('span'), amount = document.createElement('b'), back = document.createElement('button');
+    name.textContent = i.title; amount.textContent = cost(i);
+    back.type = 'button'; back.className = 'quiet'; back.textContent = 'Restore'; back.setAttribute('aria-label', 'Restore ' + i.title);
+    back.onclick = () => setExpense(i.id, { restore: true });
+    li.append(name, amount, back);
+    return li;
+  }));
+}
+$('bin').onclick = () => { $('bin').setAttribute('aria-expanded', $('bin').getAttribute('aria-expanded') !== 'true'); removed(); };
+// A locked one stays on the side of the budget it was on.
+function toggle(id) {
+  const i = world.budget.items.find(i => i.id === id);
+  return setExpense(id, i.locked ? { locked: false } : { locked: true, aside: over.contains(costs.get(id)) });
+}
+// What comes right after one expense in the full order, leaving out the one being moved.
+function after(id, moving) {
+  const ids = world.budget.items.map(i => i.id).filter(i => i !== moving);
+  return ids[ids.indexOf(id) + 1] || null;
+}
+
+let secret = localStorage.getItem('sofi-secret') === '1'; // remembered, so a reload never shows them by surprise
+function budget() {
+  const box = $('budget'), now = document.activeElement;
+  box.hidden = !world.budget || !inBudget();
+  $('gate').hidden = !inBudget() || !!key;
+  if (box.hidden || drag) return;
+  const { limit } = world.budget, items = world.budget.items.filter(i => counts(i) && !i.finished && !i.paid), whole = sum(limit), was = new Map([...costs].map(([id, li]) => [id, li.getBoundingClientRect()]));
+  // What is still to pay has to fit in the money that should be left now.
+  const spentAll = cents((world.budget.spent || []).reduce((n, e) => n + e.amount, 0)), all = cents(whole - spentAll);
+  let used = 0, most = 0, rest = 0, restMost = 0;
+  const spare = world.budget.items.filter(i => i.optional && !counts(i)), keep = new Set([...items, ...spare].map(i => i.id)), into = { true: [], false: [] };
+  // Money for the locked ones, and for those already spent on, is set apart first, so nothing above them can push them out.
+  const sure = i => i.locked && !i.aside || logged(i.id) > 0;
+  let held = cents(items.reduce((n, i) => n + (sure(i) ? takes(i)[0] : 0), 0));
+  for (const i of items) {
+    const [low, high] = takes(i);
+    if (sure(i)) held = cents(held - low);
+    const ok = sure(i) || !i.locked && cents(used + low + held) <= all;
+    if (ok) { used = cents(used + low); most = cents(most + high); }
+    else { rest = cents(rest + low); restMost = cents(restMost + high); }
+    into[ok].push(i);
+  }
+  for (const [id, li] of costs) if (!keep.has(id)) { li.remove(); costs.delete(id); }
+  $('spill').hidden = !into.false.length;
+  for (const [ul, part] of [[fits, into.true], [over, into.false], [maybe, spare]]) part.forEach((i, n) => {
+    let li = costs.get(i.id);
+    if (!li) costs.set(i.id, li = expense(i.id));
+    const [box, name, amount] = li.querySelectorAll('input'), [, x, grip] = li.querySelectorAll('button');
+    lock(li, i);
+    name.readOnly = amount.readOnly = !!i.locked;
+    if (name !== now) name.value = name.title = i.title;
+    const s = logged(i.id), tag = li.querySelector('.tag');
+    tag.textContent = s ? money(s) + (i.due ? ' paid' : ' spent') : i.due ? 'debt' : '';
+    tag.classList.toggle('short', s > (i.high || i.amount));
+    box.checked = false;
+    box.setAttribute('aria-label', 'Done: ' + i.title); box.parentElement.title = i.due ? 'Paid' : 'Spent';
+    if (amount !== now) { amount.value = cost(i); amount.setCustomValidity(''); }
+    amount.setAttribute('aria-label', 'Amount for ' + i.title);
+    x.setAttribute('aria-label', 'Remove ' + i.title);
+    grip.setAttribute('aria-label', 'Move ' + i.title + '. Use the up and down arrow keys, left for optional, right for the budget');
+    if (ul.children[n] !== li) ul.insertBefore(li, ul.children[n] || null);
+  });
+  // The eye hides the budget and every sum, but not the expenses themselves.
+  const mask = text => secret ? '••••' : text;
+  $('limit').disabled = secret;
+  if ($('limit') !== now || secret) $('limit').value = mask(money(whole));
+  $('eye').title = secret ? 'Show the totals' : 'Hide the totals';
+  $('eye').setAttribute('aria-label', $('eye').title);
+  $('eye').querySelector('path').setAttribute('d', secret ? 'M3 3l14 14M8.3 4.7A8 8 0 0 1 10 4.5c4 0 6.6 3.2 7.5 5.5a10 10 0 0 1-2 3M5.3 6.3A10 10 0 0 0 2.5 10c.9 2.3 3.5 5.5 7.5 5.5a8 8 0 0 0 3.7-.9M8.4 8.4a2.250 2.250 0 0 0 3.2 3.2' : 'M2.5 10c.9-2.300 3.500-5.500 7.500-5.500s6.600 3.200 7.500 5.500c-.9 2.300-3.500 5.500-7.500 5.500S3.400 12.300 2.500 10zM12.250 10a2.250 2.250 0 1 1-4.500 0 2.250 2.250 0 0 1 4.500 0z');
+  // The lower amounts decide what fits; the higher ones show what happens if everything costs the most.
+  const [total, left, short] = $('sums').querySelectorAll('dd'), excess = cents(most - all);
+  total.textContent = mask(between(used, most));
+  left.textContent = mask(between(Math.max(0, cents(all - most)), cents(all - used)));
+  short.parentElement.hidden = secret || !(excess > 0);
+  short.textContent = mask(used > all ? between(cents(used - all), excess) : money(excess));
+  short.previousElementSibling.textContent = used > all ? 'Over budget' : 'Over budget if all cost the most';
+  $('hint').hidden = !!spare.length;
+  $('options').querySelector('span').textContent = spare.length ? mask(between(cents(spare.reduce((n, i) => n + i.amount, 0)), cents(spare.reduce((n, i) => n + (i.high || i.amount), 0)))) : '';
+  const [gone, here] = $('now').querySelectorAll('dd');
+  gone.textContent = mask(money(spentAll));
+  here.textContent = mask(money(cents(whole - spentAll)));
+  here.classList.toggle('short', !secret && spentAll > whole);
+  $('planned').replaceChildren(...world.budget.items.filter(i => !i.paid && !i.finished).map(i => new Option('', i.title)));
+  history();
+  expensed();
+  $('spill').querySelector('span').textContent = mask(between(rest, restMost));
+  if (now !== document.activeElement && now.isConnected) now.focus({ preventScroll: true });
+  debts(mask);
+  removed();
+  aside();
+  if (!still.matches) for (const [id, old] of was) {
+    const li = costs.get(id), r = li?.getBoundingClientRect(), dx = r && old.left - r.left, dy = r && old.top - r.top;
+    if (r && old.width && (dx || dy)) li.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  }
+}
+// The folder tree is in the same column, so the set-aside list starts below it.
+function aside() {
+  const tree = $('folders'), under = innerWidth >= 680 && !tree.hidden ? tree.getBoundingClientRect().bottom + 20 - $('budget').getBoundingClientRect().top : 0;
+  $('side').style.marginTop = under > 0 ? under + 'px' : '';
+}
+const sizes = new ResizeObserver(aside);
+sizes.observe($('folders')); sizes.observe(document.querySelector('.col'));
+
+$('eye').onclick = () => { secret = !secret; localStorage.setItem('sofi-secret', secret ? '1' : '0'); budget(); };
+
+const cap = $('limit');
+cap.onfocus = () => { if (world.budget) cap.value = world.budget.limit; cap.select(); };
+cap.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) cap.blur(); };
+cap.onblur = () => {
+  const limit = cap.value.trim();
+  if (!world.budget || secret) return;
+  if (!(sum(limit) >= 0)) return wrong(cap, '52500 or 50000+2500');
+  if (limit !== world.budget.limit) spend('', 'POST', { limit }); else budget();
+};
+$('spend').onsubmit = async e => {
+  e.preventDefault();
+  const what = $('what'), price = $('cost'), title = what.value.trim(), typed = price.value.trim(), amount = range(typed);
+  if (!title) return what.focus();
+  if (!typed && document.activeElement === what) return price.focus();
+  if (!amount) return wrong(price);
+  what.value = price.value = '';
+  what.focus();
+  if (!await setExpense(newId(), { title, ...amount }) && !what.value) { what.value = title; price.value = typed; }
+};
+
+// A pasted list becomes one expense a line, such as "Rent 30000" or "Food 5000-8000".
+$('what').onpaste = e => {
+  const lines = e.clipboardData.getData('text').split(/\r?\n/).map(l => l.trim().slice(0, 200)).filter(Boolean);
+  if (lines.length < 2) return;
+  e.preventDefault();
+  for (const line of lines) {
+    const m = line.match(/^(.*?[^\s:=-])[\s:=-]+(~?[\d.,]+k?(?:\s*(?:-|–|to)\s*[\d.,]+k?)?)$/i), n = m && range(m[2]);
+    setExpense(newId(), n ? { title: m[1], ...n } : { title: line });
+  }
+};
+
+const side0 = () => $('side').getBoundingClientRect().left;
+// Whether a point is over the optional list: beside the budget, or under it in a narrower window.
+function left(x, y) {
+  const r = $('options').getBoundingClientRect(), main = fits.getBoundingClientRect();
+  return r.right <= main.left ? x < r.right + 8 : y > r.top && y < r.bottom + 40;
+}
+// Dragging works within a list and between them. Dropping sets the priority; what fits is then worked out again.
+function lift(e, li) {
+  if (drag || e.button || e.target.closest('input,label,.drop,.lock,.quiet') || e.pointerType === 'touch' && !e.target.closest('.grip')) return;
+  const start = li.getBoundingClientRect(), dx = e.clientX - start.left, dy = e.clientY - start.top;
+  const mine = world.budget.items.find(i => i.id === li.dataset.id), home = li.parentElement, spot = li.nextElementSibling;
+  const back = home === $('expensed'); // an expensed one only goes back to its place in the plan
+  let x = e.clientX, y = e.clientY, frame = 0;
+  const follow = () => {
+    const side = $('spill').getBoundingClientRect(), wide = innerWidth >= 680;
+    const gone = $('done').getBoundingClientRect(), paid = (wide ? x > side0() - 10 : y > gone.top - 20) && y < gone.bottom + 14;
+    const ul = paid ? $('expensed') : back ? (wide ? x < side0() - 10 : y < gone.top) ? fits : home : mine?.locked ? home : !$('spill').hidden && (wide ? x > side0() - 10 : y > side.top) ? over : !mine?.due && left(x, y) ? maybe : fits;
+    li.style.transform = '';
+    const others = [...ul.children].filter(o => o !== li), mid = y - dy + start.height / 2;
+    // Places are measured as if the dragged one were not there.
+    const here = li.parentElement === ul ? li.getBoundingClientRect() : null, size = start.height + 6;
+    const next = ul === $('expensed') ? ul.firstElementChild === li ? li.nextElementSibling : ul.firstElementChild : mine?.locked && ul === home ? spot : others.find(o => { const r = o.getBoundingClientRect(); return mid < r.top - (here && r.top > here.top ? size : 0) + r.height / 2; }) || null;
+    if (li.parentElement !== ul || li.nextElementSibling !== next) ul.insertBefore(li, next);
+    const r = li.getBoundingClientRect();
+    li.style.transform = `translate(${x - Math.min(dx, r.width - 20) - r.left}px,${y - dy - r.top}px)`;
+  };
+  const tick = () => {
+    const by = y < 60 ? -8 : y > innerHeight - 60 ? 8 : 0;
+    if (by) { scrollBy(0, by); follow(); }
+    frame = requestAnimationFrame(tick);
+  };
+  const move = m => {
+    if (m.pointerId !== e.pointerId) return;
+    x = m.clientX; y = m.clientY;
+    if (!drag) {
+      if (Math.hypot(x - e.clientX, y - e.clientY) < 5) return;
+      drag = { li };
+      document.activeElement.blur();
+      li.classList.add('drag');
+      tick();
+    }
+    follow();
+  };
+  const drop = d => {
+    if (d.pointerId !== undefined && d.pointerId !== e.pointerId) return;
+    for (const [n, f] of events) removeEventListener(n, f);
+    if (!drag) return;
+    cancelAnimationFrame(frame);
+    li.style.transform = '';
+    li.classList.remove('drag');
+    drag = null;
+    const next = li.nextElementSibling, prev = li.previousElementSibling, id = li.dataset.id;
+    if (d.type === 'pointerup' && li.parentElement !== home && (back || $('expensed').contains(li))) {
+      if (back) setExpense(id, { tick: false });
+      else tickOff(id, { checked: true });
+      return render();
+    }
+    if (back || mine?.locked) return render();
+    const optional = maybe.contains(li), was = !!world.budget.items.find(i => i.id === id).optional;
+    if (d.type === 'pointerup' && (next || prev || optional !== was))
+      setExpense(id, { ...(next || prev) && { before: next ? next.dataset.id : after(prev.dataset.id, id) }, ...optional !== was && { optional } });
+    else render();
+  };
+  const events = [['pointermove', move], ['pointerup', drop], ['pointercancel', drop], ['blur', drop]];
+  for (const [n, f] of events) addEventListener(n, f);
+}
+
+/* Start */
+let last = '';
+async function refresh() {
+  const at = writes, now = await api('state'), all = JSON.stringify(now);
+  if (at !== writes || busy.size) return; // something was saved meanwhile, so this is already old
+  if (all === last) return;
+  last = all;
+  world = { ...now, budget: world.budget };
+  if (now.azure && !note.textContent) say('Some ticket folders are waiting. ' + now.azure);
+  else if (!now.azure && note.textContent.startsWith('Some ticket folders')) say('');
+  if (now.online && !note.textContent) say(now.online);
+  else if (!now.online && note.textContent.startsWith('The online copy')) say('');
+  saved = new Map(Object.entries(now.tasks));
+  render();
+  draw();
+}
+// Tiles an agent adds show up by themselves.
+setInterval(() => { if (key && !drag) loadBudget(); }, 5000);
+setInterval(() => { if (loaded && !document.hidden && !drag) refresh().catch(() => {}); }, 5000);
+(async () => {
+  try { await refresh(); loaded = true; render(); await loadBudget(); if (inBudget() && !key) $('pass').focus(); }
+  catch { say('Sofi is not running. Start it again, then reload.'); }
+})();
+}
+</script>
+</body>
+</html>
