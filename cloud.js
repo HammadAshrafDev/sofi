@@ -45,6 +45,7 @@ function shut(text, label) {
 }
 
 try {
+  if (top !== self) throw 0; // never inside another website's page
   store = await open();
   let user = null;
   store.onUser(async now => {

@@ -5,7 +5,7 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 import { getFirestore, doc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
 
 export async function open() {
-  const app = initializeApp(await (await fetch('config.json', { cache: 'no-cache' })).json());
+  const app = initializeApp({"apiKey": "AIzaSyBe6TANHpGwH9gIQxT0CDf3ibIDOImOvR4", "authDomain": "sofi-96f09.firebaseapp.com", "projectId": "sofi-96f09", "appId": "1:774946834282:web:f8d0cd6bf0758173f30713"});
   const auth = getAuth(app), db = getFirestore(app);
   const at = part => doc(db, 'users', auth.currentUser.uid, 'sofi', part);
   const read = snap => snap.exists() ? { rev: snap.data().rev, value: JSON.parse(snap.data().json) } : { rev: 0, value: null };
