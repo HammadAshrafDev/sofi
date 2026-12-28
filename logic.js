@@ -135,6 +135,23 @@ export function changeSpent(budget, id, body, remove = false, now = Date.now()) 
   return budget;
 }
 
+// Money others owe. old: it left before this budget began. back: it was paid back.
+export function changeOwed(budget, id, body, remove = false, now = Date.now()) {
+  const owed = budget.owed ??= [], at = owed.findIndex(e => e.id === id);
+  if (remove) {
+    if (at >= 0) owed.splice(at, 1);
+    return budget;
+  }
+  const next = { id, on: now, ...owed[at] };
+  for (const k of ['title', 'amount']) if (k in body) next[k] = body[k];
+  if (typeof next.title !== 'string' || !next.title.trim()) no('Type who owes it.');
+  if (!number(next.amount) || !next.amount) no('Type how much is owed.');
+  next.title = next.title.trim().slice(0, 200); next.amount = cents(next.amount);
+  for (const k of ['old', 'back']) if (k in body) { if (body[k]) next[k] = true; else delete next[k]; }
+  if (at >= 0) owed[at] = next; else owed.push(next);
+  return budget;
+}
+
 export function newMonth(budget, now = Date.now()) {
   budget.past.push({ ended: now, limit: budget.limit, spent: budget.spent, paid: budget.items.filter(i => i.paid) });
   budget.items = budget.items.filter(i => !i.paid);
@@ -147,6 +164,7 @@ export function newMonth(budget, now = Date.now()) {
     }
   }
   budget.spent = [];
+  budget.owed = (budget.owed || []).filter(e => !e.back).map(e => ({ ...e, old: true }));
   return budget;
 }
 

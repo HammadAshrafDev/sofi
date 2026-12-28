@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-XMOqD3M/4vBZJu/+N9miSUbBiifSY5qKfjyYRBhzi4s=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-2PwetHs0/9oEYRmIInXTkqlvimaswvGjnX8FXMz5fDs=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="modulepreload" href="cloud.js">
 <link rel="modulepreload" href="store.js">
@@ -281,8 +281,8 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 #budget .month ul{grid-column:1/-1;min-height:0;margin:0 -14px 0 0}
 #budget .month li{display:grid;grid-template-columns:36px 1fr 28px 28px 28px 32px;margin:6px 0 0;padding:4px 2px;cursor:default}
 .month label{grid-row:1/3;width:36px}
-:is(.month,#fits) label input{height:22px!important;width:22px;padding:0!important;border:1px solid var(--line)!important;background:var(--box)!important}
-:is(.month,#fits) label input:checked{border-color:var(--line)!important;background:var(--accent)!important}
+:is(.month,#fits,#lent) label input{height:22px!important;width:22px;padding:0!important;border:1px solid var(--line)!important;background:var(--box)!important}
+:is(.month,#fits,#lent) label input:checked{border-color:var(--line)!important;background:var(--accent)!important}
 #budget .month li>input:first-of-type{grid-column:2/5}
 #budget .month li:has(.back[hidden])>input:first-of-type{grid-column:2/6}
 #budget .month li>input{height:32px;width:100%}
@@ -294,6 +294,19 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .month .next{grid-column:6}
 .month li>button svg{display:block;margin:auto}
 .month li.paid>input:first-of-type{color:var(--soft);text-decoration:line-through}
+#loans{margin-top:28px}
+#loans .line{padding:0 14px}
+#loans .line span{color:var(--soft);font-variant-numeric:tabular-nums}
+#budget #lent li{display:grid;grid-template-columns:36px 1fr 92px 32px;padding:4px 2px;cursor:default}
+#lent label{grid-row:1/3;width:36px}
+#budget #lent li>input{width:100%;height:32px}
+#budget #lent .amount{grid-area:1/3;font-size:16px}
+#budget #lent .drop{grid-area:1/4/3/5}
+#lent .to{grid-area:2/2/3/4;justify-self:start;font-size:13px}
+#lent li.back>input:first-of-type{color:var(--soft);text-decoration:line-through}
+#lend{margin-top:4px;padding:2px 8px;border:1px solid var(--line);background:var(--field);display:flex}
+#lend #whom{flex:1;width:0}
+#budget #lend .amount{width:92px}
 #owe,#spare{margin-top:4px;padding:2px 8px;border:1px solid var(--line);background:var(--field)}
 #who,#extra{width:100%}
 :is(#owe,#spare) div{display:none;gap:4px}
@@ -348,7 +361,7 @@ html:not(.in) main,#tree,#shutit,#newpass{display:none!important}
 <form id="spare"><input id="extra" aria-label="Add an optional expense" placeholder="Add an optional expense" autocomplete="off" enterkeyhint="next" maxlength="200"><div><input id="extracost" class="amount" aria-label="Amount" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"></div><button hidden></button></form></div>
 <div>
 <div class="line"><h2>Budget</h2><button type="button" id="eye"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg></button><input id="limit" class="amount" aria-label="Budget amount. A sum such as 50000+2500 works too" placeholder="Set amount" autocomplete="off" maxlength="100"></div>
-<dl id="now"><div><dt>Spent</dt><dd></dd></div><div><dt>Of that, not planned</dt><dd></dd></div><div><dt>Should be left now</dt><dd></dd></div></dl>
+<dl id="now"><div><dt>Spent</dt><dd></dd></div><div><dt>Of that, not planned</dt><dd></dd></div><div><dt>Lent, to come back</dt><dd></dd></div><div><dt>Should be left now</dt><dd></dd></div></dl>
 <form id="log"><input id="bought" list="planned" aria-label="What did you spend on?" placeholder="What did you spend on?" autocomplete="off" enterkeyhint="next" maxlength="200"><input id="paidout" class="amount" aria-label="Amount spent" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><datalist id="planned"></datalist><button hidden></button></form>
 <label id="towards" hidden>Budget line <select id="line" class="to"></select></label>
 <button type="button" class="quiet" id="which" aria-live="polite"></button>
@@ -368,6 +381,8 @@ html:not(.in) main,#tree,#shutit,#newpass{display:none!important}
 <div id="spill" hidden><div class="line"><h3>Doesn't fit</h3><span></span></div><ul id="over" aria-label="Expenses that do not fit"></ul></div>
 <div id="debts"><div class="line"><h3>Debts</h3><span></span></div><div id="months"></div>
 <form id="owe"><input id="who" aria-label="Add a debt" placeholder="Add a debt" autocomplete="off" enterkeyhint="next" maxlength="200"><div><input id="owed" class="amount" aria-label="Amount owed" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><select id="due" aria-label="Month it is due"></select></div><button hidden></button></form></div>
+<div id="loans"><div class="line"><h3>Owed to you</h3><span></span></div><ul id="lent" aria-label="Money others owe you"></ul>
+<form id="lend"><input id="whom" aria-label="Who owes you" placeholder="Who owes you" autocomplete="off" enterkeyhint="next" maxlength="200"><input id="back" class="amount" aria-label="Amount they owe" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><button hidden></button></form></div>
 </div>
 </section>
 <section id="folders" aria-label="Folders" hidden><ul></ul><button type="button" class="quiet" id="addroot">Add a folder</button></section>
@@ -1400,6 +1415,52 @@ $('owe').onsubmit = async e => {
   if (!await setExpense(newId(), { title, ...amount, due: $('due').value, ...top && { before: top.id } }) && !who.value) { who.value = title; owed.value = typed; }
 };
 
+/* Money others owe. What was lent out of this budget is missing from it until it is back; an older loan adds to it once it is. */
+const lending = () => cents((world.budget.owed || []).reduce((n, e) => n + (e.old ? e.back ? -e.amount : 0 : e.back ? 0 : e.amount), 0));
+const lent = new Map(); // id -> li
+function loan(id) {
+  const li = document.createElement('li'), set = body => send('owed/' + id, 'POST', body);
+  li.innerHTML = '<label title="Paid back"><input type="checkbox"></label><input maxlength="200" autocomplete="off" aria-label="Who owes you"><input class="amount" autocomplete="off" maxlength="100"><button type="button" class="quiet drop">×</button><select class="to"><option value="">Lent from this budget</option><option value="1">Lent before this budget</option></select>';
+  const [box, name, amount] = li.querySelectorAll('input'), when = li.querySelector('select');
+  box.onchange = () => set({ back: box.checked });
+  when.onchange = () => set({ old: !!when.value });
+  name.onchange = () => { const title = name.value.trim(); title ? set({ title }) : budget(); };
+  amount.onchange = () => { const v = sum(amount.value); v > 0 ? set({ amount: v }) : wrong(amount, '350 or 200+150'); };
+  for (const el of [name, amount]) el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) el.blur(); };
+  amount.onfocus = () => amount.select();
+  li.querySelector('button').onclick = () => send('owed/' + id, 'DELETE');
+  return li;
+}
+function loans(mask) {
+  const all = world.budget.owed || [], now = document.activeElement, keep = new Set(all.map(e => e.id));
+  for (const [id, li] of lent) if (!keep.has(id)) { li.remove(); lent.delete(id); }
+  const open = all.filter(e => !e.back);
+  $('loans').querySelector('.line span').textContent = open.length ? mask(money(cents(open.reduce((n, e) => n + e.amount, 0)))) : '';
+  all.forEach((e, n) => {
+    let li = lent.get(e.id);
+    if (!li) lent.set(e.id, li = loan(e.id));
+    const [box, name, amount] = li.querySelectorAll('input'), when = li.querySelector('select');
+    li.classList.toggle('back', !!e.back);
+    box.checked = !!e.back; box.setAttribute('aria-label', 'Paid back: ' + e.title);
+    if (name !== now) name.value = name.title = e.title;
+    if (amount !== now) { amount.value = money(e.amount); amount.setCustomValidity(''); }
+    amount.setAttribute('aria-label', 'Amount from ' + e.title);
+    when.value = e.old ? '1' : ''; when.setAttribute('aria-label', 'When it was lent: ' + e.title);
+    li.querySelector('button').setAttribute('aria-label', 'Remove ' + e.title);
+    if ($('lent').children[n] !== li) $('lent').insertBefore(li, $('lent').children[n] || null);
+  });
+}
+$('lend').onsubmit = async e => {
+  e.preventDefault();
+  const who = $('whom'), price = $('back'), title = who.value.trim(), typed = price.value.trim(), amount = sum(typed);
+  if (!title) return who.focus();
+  if (!typed) return price.focus();
+  if (!(amount > 0)) return wrong(price, '350 or 200+150');
+  who.value = price.value = '';
+  who.focus();
+  if (!await send('owed/' + newId(), 'POST', { title, amount }) && !who.value) { who.value = title; price.value = typed; }
+};
+
 $('spare').onsubmit = async e => {
   e.preventDefault();
   const name = $('extra'), price = $('extracost'), title = name.value.trim(), typed = price.value.trim(), amount = range(typed);
@@ -1448,7 +1509,7 @@ function budget() {
   if (box.hidden || drag) return;
   const { limit } = world.budget, items = world.budget.items.filter(i => counts(i) && !i.finished && !i.paid), whole = sum(limit), was = new Map([...costs].map(([id, li]) => [id, li.getBoundingClientRect()]));
   // What is still to pay has to fit in the money that should be left now.
-  const spentAll = cents((world.budget.spent || []).reduce((n, e) => n + e.amount, 0)), all = cents(whole - spentAll);
+  const spentAll = cents((world.budget.spent || []).reduce((n, e) => n + e.amount, 0)), away = lending(), all = cents(whole - spentAll - away);
   let used = 0, most = 0, rest = 0, restMost = 0;
   const spare = world.budget.items.filter(i => i.optional && !counts(i)), keep = new Set([...items, ...spare].map(i => i.id)), into = { true: [], false: [] };
   // Money for the locked ones, and for those already spent on, is set apart first, so nothing above them can push them out.
@@ -1500,18 +1561,22 @@ function budget() {
   short.previousElementSibling.textContent = used > all ? 'Over budget' : 'Over budget if all cost the most';
   $('hint').hidden = !!spare.length;
   $('options').querySelector('span').textContent = spare.length ? mask(between(cents(spare.reduce((n, i) => n + i.amount, 0)), cents(spare.reduce((n, i) => n + (i.high || i.amount), 0)))) : '';
-  const [gone, loose, here] = $('now').querySelectorAll('dd'), extra = cents((world.budget.spent || []).reduce((n, e) => world.budget.items.some(i => i.id === e.item) ? n : n + e.amount, 0));
+  const [gone, loose, out, here] = $('now').querySelectorAll('dd'), extra = cents((world.budget.spent || []).reduce((n, e) => world.budget.items.some(i => i.id === e.item) ? n : n + e.amount, 0));
   loose.parentElement.hidden = !extra;
   loose.textContent = mask(money(extra));
+  out.parentElement.hidden = !away;
+  out.previousElementSibling.textContent = away < 0 ? 'Old loans paid back' : 'Lent, to come back';
+  out.textContent = mask(money(Math.abs(away)));
   gone.textContent = mask(money(spentAll));
-  here.textContent = mask(money(cents(whole - spentAll)));
-  here.classList.toggle('short', !secret && spentAll > whole);
+  here.textContent = mask(money(all));
+  here.classList.toggle('short', !secret && all < 0);
   $('planned').replaceChildren(...world.budget.items.filter(i => !i.paid && !i.finished).map(i => new Option('', i.title)));
   history();
   expensed();
   $('spill').querySelector('span').textContent = mask(between(rest, restMost));
   if (now !== document.activeElement && now.isConnected) now.focus({ preventScroll: true });
   debts(mask);
+  loans(mask);
   removed();
   aside();
   if (!still.matches) for (const [id, old] of was) {

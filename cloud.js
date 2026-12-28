@@ -1,10 +1,10 @@
 // Stands in for the local Sofi server when the page is online: shows the sign-in, then answers what the page asks for.
 import { open } from './store.js';
-import { Problem, changeBudget, changeSpent, changeTask, fileTask, newMonth, removeTask } from './logic.js';
+import { Problem, changeBudget, changeOwed, changeSpent, changeTask, fileTask, newMonth, removeTask } from './logic.js';
 
 const gate = document.getElementById('door'), button = gate.querySelector('button'), word = gate.querySelector('p');
 const parts = {}, PARTS = ['tasks', 'budget', 'world'];
-const EMPTY = { tasks: {}, budget: { limit: '0', items: [], bin: [], past: [], spent: [] }, world: { places: [], releases: { clients: {} }, ticket: '' } };
+const EMPTY = { tasks: {}, budget: { limit: '0', items: [], bin: [], past: [], spent: [], owed: [] }, world: { places: [], releases: { clients: {} }, ticket: '' } };
 const value = part => structuredClone(parts[part]?.value ?? EMPTY[part]);
 const newer = (part, got) => { if (!parts[part] || got.rev >= parts[part].rev) parts[part] = got; };
 let store;
@@ -31,6 +31,8 @@ async function answer(path, method, body = {}) {
   if (path === 'month') return shown(await change('budget', all => newMonth(all)));
   const spent = /^spent\/([\w-]{1,64})$/.exec(path);
   if (spent) return shown(await change('budget', all => changeSpent(all, spent[1], body, method === 'DELETE')));
+  const owed = /^owed\/([\w-]{1,64})$/.exec(path);
+  if (owed) return shown(await change('budget', all => changeOwed(all, owed[1], body, method === 'DELETE')));
   const budget = /^budget(?:\/([\w-]{1,64}))?$/.exec(path), task = /^tasks\/([\w-]{1,64})(\/file)?$/.exec(path);
   if (budget) return shown(await change('budget', all => changeBudget(all, budget[1], body, method === 'DELETE')));
   if (task && method === 'DELETE') return change('tasks', all => removeTask(all, task[1]));
