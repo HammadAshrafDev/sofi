@@ -100,15 +100,28 @@ function setActual(budget, item, amount, now) {
   if (amount > others) budget.spent.unshift({ id: crypto.randomUUID(), title: item.title, on: now, item: item.id, auto: true, ...kept, amount: cents(amount - others) });
 }
 
+// Counts a payment towards another expense, or with null towards nothing planned.
+function moveSpent(budget, entry, to, now) {
+  const was = budget.items.find(i => i.id === entry.item), next = budget.items.find(i => i.id === to), { auto } = entry;
+  if (was === next && (was || !('item' in entry))) return;
+  delete entry.auto; delete entry.item;
+  if (next) entry.item = next.id;
+  settle(budget, was, now);
+  if (was && (auto || !logged(budget, was.id))) delete was.finished;
+}
+
 export function changeSpent(budget, id, body, remove = false, now = Date.now()) {
   let entry = budget.spent.find(e => e.id === id);
   if (remove) {
     if (entry) budget.spent.splice(budget.spent.indexOf(entry), 1);
   } else {
-    const { amount } = body, title = body.title || entry?.title;
+    const amount = 'amount' in body ? body.amount : entry?.amount, title = body.title || entry?.title;
     if (!number(amount) || !amount) no('Type how much was spent.');
     if (typeof title !== 'string' || !title.trim()) no('Type what it was spent on.');
-    if (entry) entry.amount = cents(amount);
+    if (entry) {
+      entry.amount = cents(amount);
+      if ('item' in body) moveSpent(budget, entry, body.item, now);
+    }
     else {
       entry = { id, title: title.trim().slice(0, 200), amount: cents(amount), on: now };
       if (budget.items.some(i => i.id === body.item)) entry.item = body.item;

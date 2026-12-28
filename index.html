@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-itEAYITS9AmitGVa06QwFlBqk3n2ee0weoA+DgfT0YU=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-XMOqD3M/4vBZJu/+N9miSUbBiifSY5qKfjyYRBhzi4s=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="modulepreload" href="cloud.js">
 <link rel="modulepreload" href="store.js">
@@ -177,6 +177,15 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 #log{display:flex;gap:4px;padding:4px 104px 4px 8px;border:1px solid var(--line);background:var(--accent)}
 #log #bought{flex:1}
 #which{min-height:32px;margin:4px 0 0 14px;text-align:left}
+#towards{display:flex;align-items:center;gap:8px;width:auto;height:36px;margin:4px 0 0 14px;color:var(--soft);font-size:15px;cursor:default}
+/* Which line of the budget a payment counts towards. */
+.to{min-height:32px;max-width:100%;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-overflow:ellipsis;field-sizing:content;cursor:pointer}
+#towards .to{font-size:15px}
+#spentrows .to{display:block;margin:-4px 0 0 -4px}
+#expensed .to{flex:none;max-width:112px;font-size:13px}
+#fits .amount{width:176px}
+#budget #fits .amount.left{font-weight:700}
+#budget #fits .amount.short{width:auto;margin-left:10px;padding:2px 6px;background:var(--warn);color:var(--onwarn);field-sizing:content}
 #which:empty{display:none}
 #spentlist,#bin{margin:6px 0 0 14px}
 #budget h3.plan{margin:26px 0 0 14px}
@@ -184,7 +193,6 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 #change{display:grid;gap:8px;max-width:320px;margin:8px 0 0 14px}
 #budget #change input{height:44px;padding:0 12px;border:1px solid var(--line);background:var(--field)}
 #spentrows time{flex:none;width:64px;color:var(--soft);font-size:14px}
-#spentrows i{flex:none;margin-left:8px;color:var(--soft);font-size:14px;font-style:normal}
 #budget h2,#budget h3{margin:0;font-size:32px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
 #budget h3{font-size:24px}
 #budget .line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding-right:104px}
@@ -237,7 +245,6 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 #budget :is(#binned,#spentrows) li{padding:0 0 0 14px;margin:0;background:none;color:var(--soft);cursor:default;font-size:16px}
 #binned span,#spentrows span{flex:1;padding:6px 0;overflow-wrap:anywhere}
 #binned b,#spentrows b{flex:none;font-weight:400;font-variant-numeric:tabular-nums}
-#spentrows span{flex:0 1 auto}
 #spentrows b{margin-left:auto}
 #binned .quiet,#spentrows .quiet{flex:none;width:80px;min-height:40px;color:var(--ink)}
 #budget #spill .line,#budget #options .line{padding:0 14px}
@@ -296,8 +303,8 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 @media(min-width:680px){.col{width:calc(100% - 320px)}#budget:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:28px 20px;align-items:start}#budget>*{grid-column:1}#options{grid-row:2}#side{grid-area:1/2/3/3!important}}
 /* Room on the left for the optional ones; the rest stays centred whenever it can. */
 @media(min-width:1280px){main{margin-left:max(calc((100vw - 944px)/2),320px)}#budget{position:relative}#budget>#options{grid-area:auto;position:absolute;top:0;left:-304px;width:288px}}
-@media(max-width:679px){#budget:not([hidden]){display:flex;flex-direction:column}#budget .line{padding-right:14px}#budget #limit{width:130px}#spentrows i{display:none}#now div,#sums div{padding-right:14px}#log{padding-right:8px}#budget :is(#paidout,#cost){width:96px}#spend{padding-right:8px}#options{order:1;margin-top:28px}#side{order:2}
-#budget #fits li{display:grid;grid-template-columns:36px 1fr 28px 32px 44px}#fits li>label{grid-row:1/3}#fits li>input:first-of-type{grid-area:1/2}#budget #fits .amount{grid-area:2/2;width:100%;height:32px;margin-top:-6px;font-size:15px;text-align:left}#fits .tag{grid-area:2/2;justify-self:end;align-self:center;margin-top:-6px;pointer-events:none}#fits .lock{grid-area:1/3/3/4}#fits .drop{grid-area:1/4/3/5}#fits .grip{grid-area:1/5/3/6}}
+@media(max-width:679px){#budget:not([hidden]){display:flex;flex-direction:column}#budget .line{padding-right:14px}#budget #limit{width:130px}#now div,#sums div{padding-right:14px}#log{padding-right:8px}#budget :is(#paidout,#cost){width:96px}#spend{padding-right:8px}#options{order:1;margin-top:28px}#side{order:2}
+#budget #fits li{display:grid;grid-template-columns:36px auto 1fr 28px 32px 44px}#fits li>label{grid-row:1/3}#fits li>input:first-of-type{grid-area:1/2/2/4}#budget #fits .amount{grid-area:2/2/3/4;width:100%;height:32px;margin-top:-6px;font-size:15px;text-align:left}#budget #fits .amount:is(.left,.short){grid-area:2/2;width:auto;margin-left:0;font-size:17px;field-sizing:content}#fits .tag{grid-area:2/3;align-self:center;margin-top:-6px;line-height:1.15;pointer-events:none}#fits li:not(:has(.left)) .tag{justify-self:end}#fits .wide:has(.left) .tag{grid-area:3/2/4/4;margin:-4px 0 8px 4px}#fits .lock{grid-area:1/4/3/5}#fits .drop{grid-area:1/5/3/6}#fits .grip{grid-area:1/6/3/7}}
 @media(max-width:679px){#panel{position:fixed;z-index:2;inset:auto 0 0;top:auto!important;width:auto;max-height:75%;overflow-y:auto;border-top:1px solid var(--line);box-shadow:0 -8px 0 var(--shade)}main.sheet{padding-bottom:75vh}#folders{position:static;width:auto;margin-bottom:16px}main{display:flex;flex-direction:column}#folders{order:-1}}
 option{background:var(--tile);color:var(--ink)}
 </style>
@@ -341,8 +348,9 @@ html:not(.in) main,#tree,#shutit,#newpass{display:none!important}
 <form id="spare"><input id="extra" aria-label="Add an optional expense" placeholder="Add an optional expense" autocomplete="off" enterkeyhint="next" maxlength="200"><div><input id="extracost" class="amount" aria-label="Amount" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"></div><button hidden></button></form></div>
 <div>
 <div class="line"><h2>Budget</h2><button type="button" id="eye"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg></button><input id="limit" class="amount" aria-label="Budget amount. A sum such as 50000+2500 works too" placeholder="Set amount" autocomplete="off" maxlength="100"></div>
-<dl id="now"><div><dt>Spent</dt><dd></dd></div><div><dt>Should be left now</dt><dd></dd></div></dl>
+<dl id="now"><div><dt>Spent</dt><dd></dd></div><div><dt>Of that, not planned</dt><dd></dd></div><div><dt>Should be left now</dt><dd></dd></div></dl>
 <form id="log"><input id="bought" list="planned" aria-label="What did you spend on?" placeholder="What did you spend on?" autocomplete="off" enterkeyhint="next" maxlength="200"><input id="paidout" class="amount" aria-label="Amount spent" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><datalist id="planned"></datalist><button hidden></button></form>
+<label id="towards" hidden>Budget line <select id="line" class="to"></select></label>
 <button type="button" class="quiet" id="which" aria-live="polite"></button>
 <button type="button" class="quiet count" id="spentlist" aria-expanded="false" aria-controls="spentrows"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.500L9.500 7 5 11.500"/></svg><span></span></button>
 <ul id="spentrows" aria-label="What was spent, newest first" hidden></ul>
@@ -1110,7 +1118,20 @@ function takes(i) {
   return [cents(Math.max(i.amount - s, 0)), cents(Math.max((i.high || i.amount) - s, 0))];
 }
 let closing = null; // the expense being finished, once its amount is typed
-let undo = null, plain = false; // plain: count it as unplanned although the name looks like a planned one
+let undo = null, line = null; // line: the one picked for what is being typed, '' for not planned, null to go by its name
+// The lines a payment can count towards. One that is finished or paid is only there when the payment is already on it.
+function lines(box, at) {
+  const all = world.budget.items.filter(i => i.id === at || !i.finished && !i.paid), id = JSON.stringify(all.map(i => [i.id, i.title]));
+  if (box.dataset.key !== id) { box.dataset.key = id; box.replaceChildren(new Option('Not planned', ''), ...all.map(i => new Option(i.title, i.id))); }
+  box.value = all.some(i => i.id === at) ? at : '';
+}
+function picker(e) {
+  const box = document.createElement('select');
+  box.className = 'to'; box.setAttribute('aria-label', 'Budget line for ' + e.title);
+  lines(box, e.item);
+  box.onchange = () => { undo = null; which(); send('spent/' + e.id, 'POST', { item: box.value || null }); };
+  return box;
+}
 // "chai 150" works too, without going to the second field.
 function typed() {
   const whole = $('bought').value.trim(), amount = $('paidout').value.trim(), m = !amount && whole.match(/^(.*\S)\s+([\d.,]+k?)$/i);
@@ -1125,49 +1146,50 @@ function planned(title) {
   return like.length === 1 ? like[0] : undefined;
 }
 function which() {
-  const { title } = typed(), i = title && planned(title), b = $('which');
-  if (title) undo = null;
-  b.textContent = undo ? undo.text + ' Undo' : !title ? '' : closing && i?.id === closing ? 'How much was ' + i.title + ' in the end?' : !i ? 'Unexpected' : plain ? 'Unexpected. Count it towards ' + i.title + ' instead'
-    : 'Counts towards ' + i.title + '. Make it unexpected';
+  const { title } = typed(), i = title && planned(title), ending = closing && i?.id === closing;
+  if (title) undo = null; else line = null;
+  $('which').textContent = undo ? undo.text + ' Undo' : ending ? 'How much was ' + i.title + ' in the end?' : '';
+  $('towards').hidden = !title || !!ending;
+  if (title && $('line') !== document.activeElement) lines($('line'), line ?? i?.id);
 }
-$('bought').oninput = () => { plain = false; closing = null; which(); };
+$('bought').oninput = () => { closing = null; which(); };
+$('line').onchange = () => { line = $('line').value; };
 $('paidout').oninput = which;
 $('which').onclick = async () => {
   if (undo) { const { id } = undo; undo = null; await send('spent/' + id, 'DELETE'); which(); }
-  else if (!closing && planned(typed().title)) { plain = !plain; which(); }
 };
 $('log').onsubmit = async e => {
   e.preventDefault();
   const name = $('bought'), price = $('paidout'), { title, amount: text } = typed();
   if (!title) return name.focus();
   if (!text) return price.focus();
-  const amount = sum(text), item = plain ? undefined : planned(title), id = newId(), done = !!closing && item?.id === closing, kept = [name.value, price.value];
+  const amount = sum(text), like = planned(title), item = line === null ? like : world.budget.items.find(i => i.id === line), id = newId(), done = !!closing && item?.id === closing, kept = [name.value, price.value, line];
   if (!(amount > 0)) return wrong(price, '350 or 200+150');
-  name.value = price.value = ''; plain = false; closing = null;
+  name.value = price.value = ''; line = closing = null; which();
   name.focus();
-  if (await send('spent/' + id, 'POST', { title: item ? item.title : title, amount, ...item && { item: item.id }, ...done && { done } })) {
-    if (!name.value) { undo = { id, text: money(amount) + (item ? ' on ' + item.title + '.' : ' on ' + title + ', unexpected.') }; which(); }
-  } else if (!name.value) { [name.value, price.value] = kept; which(); }
+  if (await send('spent/' + id, 'POST', { title: item && item === like ? item.title : title, amount, ...item && { item: item.id }, ...done && { done } })) {
+    if (!name.value) { undo = { id, text: money(amount) + ' on ' + (!item ? title + ', not planned.' : item === like ? item.title + '.' : title + ', from ' + item.title + '.') }; which(); }
+  } else if (!name.value) { [name.value, price.value, line] = kept; which(); }
 };
 // Ticked off: with nothing recorded, a fixed amount counts as spent. A range has to say how much it was.
 function tickOff(id, box) {
   const i = world.budget.items.find(i => i.id === id);
   if (box.checked && !i.due && !logged(id) && (i.high || !i.amount)) {
     box.checked = false;
-    $('bought').value = i.title; plain = false; undo = null; closing = id; which();
+    $('bought').value = i.title; line = undo = null; closing = id; which();
     $('log').scrollIntoView({ block: 'center' });
     return $('paidout').focus();
   }
   return setExpense(id, { tick: box.checked });
 }
-// The expensed tiles: planned ones that are done, and everything unexpected.
+// The expensed tiles: planned ones that are done, and everything that was not planned.
 const settled = new Map();
 function expensed() {
   const now = document.activeElement, items = world.budget.items, all = [];
   for (const e of world.budget.spent || []) {
     const i = items.find(i => i.id === e.item);
-    if (!i) all.push({ id: e.id, title: e.title, amount: e.amount, tag: 'unexpected' });
-    else if ((i.finished || i.paid) && !all.some(x => x.id === i.id)) all.push({ id: i.id, title: i.title, amount: logged(i.id), tag: i.due ? 'debt' : '', plan: true });
+    if (!i) all.push({ id: e.id, title: e.title, amount: e.amount, entry: e });
+    else if ((i.finished || i.paid) && !all.some(x => x.id === i.id)) all.push({ id: i.id, title: i.title, amount: logged(i.id), tag: i.due ? 'debt' : cost(i) === money(logged(i.id)) ? '' : cost(i) + ' set', plan: true });
   }
   const keep = new Set(all.map(x => x.id));
   for (const [id, li] of settled) if (!keep.has(id)) { li.remove(); settled.delete(id); }
@@ -1190,7 +1212,9 @@ function expensed() {
     }
     const amount = li.querySelector('input');
     li.querySelector('.text').textContent = li.querySelector('.text').title = x.title;
-    li.querySelector('.tag').textContent = x.tag;
+    li.querySelector('.tag').textContent = x.tag || '';
+    li.querySelector('.tag').hidden = !x.plan;
+    if (!x.plan) { const to = li.querySelector('.to'); to ? to !== now && lines(to, '') : li.querySelector('.tag').after(picker(x.entry)); }
     amount.readOnly = x.tag === 'debt';
     amount.setAttribute('aria-label', 'Spent on ' + x.title);
     if (amount !== now) { amount.value = money(x.amount); amount.setCustomValidity(''); }
@@ -1198,7 +1222,7 @@ function expensed() {
   });
 }
 function history() {
-  const all = world.budget.spent || [], wide = $('spentlist').getAttribute('aria-expanded') === 'true', id = JSON.stringify([all, world.budget.items.map(i => i.id), month()]);
+  const all = world.budget.spent || [], wide = $('spentlist').getAttribute('aria-expanded') === 'true', id = JSON.stringify([all, world.budget.items.map(i => [i.id, i.title, i.finished, i.paid]), month()]);
   $('spentlist').hidden = !all.length;
   $('spentlist').querySelector('span').textContent = 'Every payment (' + all.length + ')';
   $('spentrows').hidden = !wide || !all.length;
@@ -1211,9 +1235,8 @@ function history() {
     name.textContent = e.title; amount.textContent = money(e.amount);
     x.type = 'button'; x.className = 'quiet'; x.textContent = 'Remove'; x.setAttribute('aria-label', 'Remove ' + money(e.amount) + ' on ' + e.title);
     x.onclick = () => { undo = null; which(); send('spent/' + e.id, 'DELETE'); };
-    li.append(at, name);
-    if (!world.budget.items.some(i => i.id === e.item)) { const tag = document.createElement('i'); tag.textContent = 'unexpected'; li.append(tag); }
-    li.append(amount, x);
+    name.append(picker(e));
+    li.append(at, name, amount, x);
     return li;
   }));
 }
@@ -1271,8 +1294,13 @@ function expense(id) {
     const n = range(amount.value);
     n ? setExpense(id, n) : wrong(amount);
   };
+  // What is left of it is shown; the amount that was set is what can be changed.
+  amount.onfocus = () => {
+    if (amount.validity.valid) { amount.value = cost(world.budget.items.find(i => i.id === id)); amount.classList.remove('short'); }
+    amount.select();
+  };
+  amount.onblur = () => { if (amount.validity.valid) budget(); };
   for (const el of [name, amount]) el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) el.blur(); };
-  amount.onfocus = () => amount.select();
   x.textContent = '×';
   x.onclick = () => spend('/' + id, 'DELETE'); // it goes to the removed list, so there is nothing to confirm
   grip.onkeydown = e => {
@@ -1444,11 +1472,13 @@ function budget() {
     name.readOnly = amount.readOnly = !!i.locked;
     if (name !== now) name.value = name.title = i.title;
     const s = logged(i.id), tag = li.querySelector('.tag');
-    tag.textContent = s ? money(s) + (i.due ? ' paid' : ' spent') : i.due ? 'debt' : '';
-    tag.classList.toggle('short', s > (i.high || i.amount));
+    li.classList.toggle('wide', !!i.high); // a range needs a line of its own on a phone
+    const top = i.high || i.amount, past = cents(s - top);
+    tag.textContent = s ? (cost(i) || '0') + ' set' : i.due ? 'debt' : '';
     box.checked = false;
     box.setAttribute('aria-label', 'Done: ' + i.title); box.parentElement.title = i.due ? 'Paid' : 'Spent';
-    if (amount !== now) { amount.value = cost(i); amount.setCustomValidity(''); }
+    amount.classList.toggle('left', s > 0);
+    if (amount !== now) { amount.classList.toggle('short', past > 0); amount.value = !s ? cost(i) : past > 0 ? money(past) + ' over' : between(...takes(i)) + ' left'; amount.setCustomValidity(''); }
     amount.setAttribute('aria-label', 'Amount for ' + i.title);
     x.setAttribute('aria-label', 'Remove ' + i.title);
     grip.setAttribute('aria-label', 'Move ' + i.title + '. Use the up and down arrow keys, left for optional, right for the budget');
@@ -1470,7 +1500,9 @@ function budget() {
   short.previousElementSibling.textContent = used > all ? 'Over budget' : 'Over budget if all cost the most';
   $('hint').hidden = !!spare.length;
   $('options').querySelector('span').textContent = spare.length ? mask(between(cents(spare.reduce((n, i) => n + i.amount, 0)), cents(spare.reduce((n, i) => n + (i.high || i.amount), 0)))) : '';
-  const [gone, here] = $('now').querySelectorAll('dd');
+  const [gone, loose, here] = $('now').querySelectorAll('dd'), extra = cents((world.budget.spent || []).reduce((n, e) => world.budget.items.some(i => i.id === e.item) ? n : n + e.amount, 0));
+  loose.parentElement.hidden = !extra;
+  loose.textContent = mask(money(extra));
   gone.textContent = mask(money(spentAll));
   here.textContent = mask(money(cents(whole - spentAll)));
   here.classList.toggle('short', !secret && spentAll > whole);
