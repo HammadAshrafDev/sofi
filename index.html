@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-fOzCallEa3dMxidV7TQhxyEOJ0qVWQUWJDqgsINThBc=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-uM3orke72qnqWPkOLzJJ2cVatlwUbz0XRLvOxkcHebs=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="modulepreload" href="cloud.js">
 <link rel="modulepreload" href="store.js">
@@ -1541,10 +1541,9 @@ function removed() {
   }));
 }
 $('bin').onclick = () => { $('bin').setAttribute('aria-expanded', $('bin').getAttribute('aria-expanded') !== 'true'); removed(); };
-// A locked one stays on the side of the budget it was on.
 function toggle(id) {
   const i = world.budget.items.find(i => i.id === id);
-  return setExpense(id, i.locked ? { locked: false } : { locked: true, aside: over.contains(costs.get(id)) });
+  return setExpense(id, i.locked ? { locked: false } : { locked: true });
 }
 // What comes right after one expense in the full order, leaving out the one being moved.
 function after(id, moving) {
@@ -1563,13 +1562,10 @@ function budget() {
   const spentAll = cents((world.budget.spent || []).reduce((n, e) => n + e.amount, 0)), away = lending(), all = cents(whole - spentAll - away);
   let used = 0, most = 0, rest = 0, restMost = 0;
   const spare = world.budget.items.filter(i => i.optional && !counts(i) && !waits(i)), keep = new Set([...items, ...spare].map(i => i.id)), into = { true: [], false: [] };
-  // Money for the locked ones, and for those already spent on, is set apart first, so nothing above them can push them out.
-  const sure = i => i.locked && !i.aside || logged(i.id) > 0;
-  let held = cents(items.reduce((n, i) => n + (sure(i) ? takes(i)[0] : 0), 0));
+  // The place in the list decides, for locked ones too: whatever is higher gets its money first.
   for (const i of items) {
     const [low, high] = takes(i);
-    if (sure(i)) held = cents(held - low);
-    const ok = sure(i) || !i.locked && cents(used + low + held) <= all;
+    const ok = !low || cents(used + low) <= all;
     if (ok) { used = cents(used + low); most = cents(most + high); }
     else { rest = cents(rest + low); restMost = cents(restMost + high); }
     into[ok].push(i);
@@ -1706,9 +1702,13 @@ function lift(e, li) {
     const r = li.getBoundingClientRect();
     li.style.transform = `translate(${x - Math.min(dx, r.width - 20) - r.left}px,${y - dy - r.top}px)`;
   };
-  const tick = () => {
-    const by = y < 60 ? -8 : y > innerHeight - 60 ? 8 : 0;
-    if (by) { scrollBy(0, by); follow(); }
+  // Near the top or bottom edge the page scrolls along, faster the closer it is, at the same pace on any screen.
+  let before = 0;
+  const tick = now => {
+    const near = Math.min(100, innerHeight / 6), into = y < near ? y - near : Math.max(0, y - innerHeight + near), by = before && into / near * 1.4 * Math.min(now - before, 100);
+    before = now;
+    if (by) scrollBy({ top: Math.max(-200, Math.min(200, by)), behavior: 'instant' });
+    follow();
     frame = requestAnimationFrame(tick);
   };
   const move = m => {
@@ -1719,7 +1719,7 @@ function lift(e, li) {
       drag = { li };
       document.activeElement.blur();
       li.classList.add('drag');
-      tick();
+      frame = requestAnimationFrame(tick);
     }
     follow();
   };
@@ -1739,8 +1739,11 @@ function lift(e, li) {
     }
     if (back || mine?.locked) return render();
     const optional = maybe.contains(li), was = !!world.budget.items.find(i => i.id === id).optional;
-    if (d.type === 'pointerup' && (next || prev || optional !== was))
-      setExpense(id, { ...(next || prev) && { before: next ? next.dataset.id : after(prev.dataset.id, id) }, ...optional !== was && { optional } });
+    if (d.type === 'pointerup' && (next || prev || optional !== was)) {
+      const planned = fits.contains(li);
+      setExpense(id, { ...(next || prev) && { before: next ? next.dataset.id : after(prev.dataset.id, id) }, ...optional !== was && { optional } })
+        .then(done => { if (done && planned && over.contains(costs.get(id))) say(mine.title + ' does not fit there: the ones above it leave too little. Drop it higher.'); });
+    }
     else render();
   };
   const events = [['pointermove', move], ['pointerup', drop], ['pointercancel', drop], ['blur', drop]];
