@@ -1,6 +1,6 @@
 // Stands in for the local Sofi server when the page is online: shows the sign-in, then answers what the page asks for.
 import { open } from './store.js';
-import { Problem, changeBudget, changeOwed, changeSpent, changeTask, fileTask, newMonth, removeTask } from './logic.js';
+import { Problem, changeBudget, changeOwed, changeSpent, changeTask, fileTask, isOver, newMonth, turn, removeTask } from './logic.js';
 
 const gate = document.getElementById('door'), button = gate.querySelector('button'), word = gate.querySelector('p');
 const parts = {}, PARTS = ['tasks', 'budget', 'world'];
@@ -12,7 +12,7 @@ let store;
 const change = async (part, work) => {
   let out;
   try {
-    newer(part, await store.update(part, now => { const all = now ?? structuredClone(EMPTY[part]); out = work(all); return all; }));
+    newer(part, await store.update(part, now => { const all = now ?? structuredClone(EMPTY[part]); if (part === 'budget') turn(all); out = work(all); return all; }));
   } catch (e) {
     if (e instanceof Problem) throw e;
     console.error(e.code || e.name);
@@ -23,11 +23,12 @@ const change = async (part, work) => {
 
 // Only a local Sofi writes the world part, so without it there is none: the account is used online alone.
 const solo = () => !parts.world?.rev;
-const shown = ({ past, ...budget }) => budget; // earlier months stay out of the page
+// Of the earlier months the page gets only the totals.
+const shown = ({ past, ...budget }) => ({ ...budget, months: past.map(p => ({ id: p.id, ended: p.ended, limit: p.limit, spent: Math.round(p.spent.reduce((n, e) => n + e.amount, 0) * 100) / 100 })) });
 
 async function answer(path, method, body = {}) {
   if (path === 'state') return { ...value('world'), tasks: value('tasks'), roots: [], work: '', azure: '', online: '', solo: solo() };
-  if (path === 'budget' && method === 'GET') return shown(value('budget'));
+  if (path === 'budget' && method === 'GET') return shown(isOver(value('budget')) ? await change('budget', all => all).catch(() => value('budget')) : value('budget'));
   if (path === 'month') return shown(await change('budget', all => newMonth(all)));
   const spent = /^spent\/([\w-]{1,64})$/.exec(path);
   if (spent) return shown(await change('budget', all => changeSpent(all, spent[1], body, method === 'DELETE')));

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-2PwetHs0/9oEYRmIInXTkqlvimaswvGjnX8FXMz5fDs=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TM0soV73+hL408uARrYxXXKerAyYj+NffhptQ61vIXQ=' 'sha256-CAgVQ18tP3frEAPmJ8Fpz2GqL2mVPtvyczUokpiVmkk=' 'sha256-fOzCallEa3dMxidV7TQhxyEOJ0qVWQUWJDqgsINThBc=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://www.gstatic.com/firebasejs/; frame-src https://sofi-96f09.firebaseapp.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="modulepreload" href="cloud.js">
 <link rel="modulepreload" href="store.js">
@@ -69,7 +69,7 @@ label input:checked::after{content:"";display:block;width:6px;height:11px;margin
 .quiet:hover{text-decoration-thickness:2px}
 .grip{flex:none;width:44px;height:44px;border:0;background:none;color:var(--soft);cursor:inherit;touch-action:none}
 .grip svg{display:block;margin:auto}
-#list>li,#budget li{box-shadow:4px 4px 0 var(--shade)}#list>li.done,#budget :is(#binned,#spentrows) li{box-shadow:none}
+#list>li,#budget li{box-shadow:4px 4px 0 var(--shade)}#list>li.done,#budget :is(#binned,#spentrows,#waitrows,#pastrows) li{box-shadow:none}
 .title{font-size:19px;font-weight:650;line-height:1.3}
 .lock{flex:none;width:28px;height:44px;opacity:0}
 .lock svg{display:block;margin:auto}
@@ -187,7 +187,11 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 #budget #fits .amount.left{font-weight:700}
 #budget #fits .amount.short{width:auto;margin-left:10px;padding:2px 6px;background:var(--warn);color:var(--onwarn);field-sizing:content}
 #which:empty{display:none}
-#spentlist,#bin{margin:6px 0 0 14px}
+#period{margin:-2px 0 6px;color:var(--soft);font-size:15px}
+#starts{width:auto;min-height:44px;display:flex;align-items:center;gap:6px;color:var(--soft);font-size:15px;cursor:default}
+#budget select.drop{appearance:none;width:32px;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:19px;text-align:center;text-align-last:center;cursor:pointer}
+#pastrows b{padding-right:104px}
+#spentlist,#bin,#wait,#earlier{margin:6px 0 0 14px}
 #budget h3.plan{margin:26px 0 0 14px}
 #budget :is(#more){display:flex;flex-wrap:wrap;gap:0 24px;margin:18px 0 0 14px}
 #change{display:grid;gap:8px;max-width:320px;margin:8px 0 0 14px}
@@ -241,12 +245,12 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 #sums dd{margin:0}
 #sums div:first-child{font-size:20px;font-weight:600}
 #sums div:first-child dt{color:var(--ink)}
-#budget :is(#binned,#spentrows){margin:4px 0 0}
-#budget :is(#binned,#spentrows) li{padding:0 0 0 14px;margin:0;background:none;color:var(--soft);cursor:default;font-size:16px}
-#binned span,#spentrows span{flex:1;padding:6px 0;overflow-wrap:anywhere}
-#binned b,#spentrows b{flex:none;font-weight:400;font-variant-numeric:tabular-nums}
+#budget :is(#binned,#spentrows,#waitrows,#pastrows){margin:4px 0 0}
+#budget :is(#binned,#spentrows,#waitrows,#pastrows) li{padding:0 0 0 14px;margin:0;background:none;color:var(--soft);cursor:default;font-size:16px}
+#binned span,#spentrows span,#waitrows span,#pastrows span{flex:1;padding:6px 0;overflow-wrap:anywhere}
+#binned b,#spentrows b,#waitrows b,#pastrows b{flex:none;font-weight:400;font-variant-numeric:tabular-nums}
 #spentrows b{margin-left:auto}
-#binned .quiet,#spentrows .quiet{flex:none;width:80px;min-height:40px;color:var(--ink)}
+#binned .quiet,#spentrows .quiet,#waitrows .quiet{flex:none;width:80px;min-height:40px;color:var(--ink)}
 #budget #spill .line,#budget #options .line{padding:0 14px}
 #spill .line span{color:var(--soft);font-variant-numeric:tabular-nums}
 :is(#over,#maybe) li{display:grid;grid-template-columns:1fr 28px 32px 44px}
@@ -265,7 +269,7 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 @media(hover:none){#budget .drop,.lock{opacity:1}}
 @media(max-width:679px){#side{margin-top:28px}}
 #budget .tag{flex:none;margin-left:8px;color:var(--soft);font-size:14px}
-#spill .tag{grid-area:2/1;justify-self:end;align-self:center;margin-top:-6px;pointer-events:none}
+:is(#over,#maybe) .tag{grid-area:2/1;justify-self:end;align-self:center;margin-top:-6px;pointer-events:none}
 #spill:not([hidden])+#debts{margin-top:28px}
 #debts .line{padding:0 14px}
 #debts .line span,.month>span{color:var(--soft);font-variant-numeric:tabular-nums}
@@ -316,7 +320,7 @@ header div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 @media(min-width:680px){.col{width:calc(100% - 320px)}#budget:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:28px 20px;align-items:start}#budget>*{grid-column:1}#options{grid-row:2}#side{grid-area:1/2/3/3!important}}
 /* Room on the left for the optional ones; the rest stays centred whenever it can. */
 @media(min-width:1280px){main{margin-left:max(calc((100vw - 944px)/2),320px)}#budget{position:relative}#budget>#options{grid-area:auto;position:absolute;top:0;left:-304px;width:288px}}
-@media(max-width:679px){#budget:not([hidden]){display:flex;flex-direction:column}#budget .line{padding-right:14px}#budget #limit{width:130px}#now div,#sums div{padding-right:14px}#log{padding-right:8px}#budget :is(#paidout,#cost){width:96px}#spend{padding-right:8px}#options{order:1;margin-top:28px}#side{order:2}
+@media(max-width:679px){#budget:not([hidden]){display:flex;flex-direction:column}#budget .line{padding-right:14px}#budget #limit{width:130px}#now div,#sums div,#pastrows b{padding-right:14px}#log{padding-right:8px}#budget :is(#paidout,#cost){width:96px}#spend{padding-right:8px}#options{order:1;margin-top:28px}#side{order:2}
 #budget #fits li{display:grid;grid-template-columns:36px auto 1fr 28px 32px 44px}#fits li>label{grid-row:1/3}#fits li>input:first-of-type{grid-area:1/2/2/4}#budget #fits .amount{grid-area:2/2/3/4;width:100%;height:32px;margin-top:-6px;font-size:15px;text-align:left}#budget #fits .amount:is(.left,.short){grid-area:2/2;width:auto;margin-left:0;font-size:17px;field-sizing:content}#fits .tag{grid-area:2/3;align-self:center;margin-top:-6px;line-height:1.15;pointer-events:none}#fits li:not(:has(.left)) .tag{justify-self:end}#fits .wide:has(.left) .tag{grid-area:3/2/4/4;margin:-4px 0 8px 4px}#fits .lock{grid-area:1/4/3/5}#fits .drop{grid-area:1/5/3/6}#fits .grip{grid-area:1/6/3/7}}
 @media(max-width:679px){#panel{position:fixed;z-index:2;inset:auto 0 0;top:auto!important;width:auto;max-height:75%;overflow-y:auto;border-top:1px solid var(--line);box-shadow:0 -8px 0 var(--shade)}main.sheet{padding-bottom:75vh}#folders{position:static;width:auto;margin-bottom:16px}main{display:flex;flex-direction:column}#folders{order:-1}}
 option{background:var(--tile);color:var(--ink)}
@@ -361,6 +365,7 @@ html:not(.in) main,#tree,#shutit,#newpass{display:none!important}
 <form id="spare"><input id="extra" aria-label="Add an optional expense" placeholder="Add an optional expense" autocomplete="off" enterkeyhint="next" maxlength="200"><div><input id="extracost" class="amount" aria-label="Amount" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"></div><button hidden></button></form></div>
 <div>
 <div class="line"><h2>Budget</h2><button type="button" id="eye"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg></button><input id="limit" class="amount" aria-label="Budget amount. A sum such as 50000+2500 works too" placeholder="Set amount" autocomplete="off" maxlength="100"></div>
+<p id="period" hidden></p>
 <dl id="now"><div><dt>Spent</dt><dd></dd></div><div><dt>Of that, not planned</dt><dd></dd></div><div><dt>Lent, to come back</dt><dd></dd></div><div><dt>Should be left now</dt><dd></dd></div></dl>
 <form id="log"><input id="bought" list="planned" aria-label="What did you spend on?" placeholder="What did you spend on?" autocomplete="off" enterkeyhint="next" maxlength="200"><input id="paidout" class="amount" aria-label="Amount spent" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><datalist id="planned"></datalist><button hidden></button></form>
 <label id="towards" hidden>Budget line <select id="line" class="to"></select></label>
@@ -371,9 +376,13 @@ html:not(.in) main,#tree,#shutit,#newpass{display:none!important}
 <ul id="fits" aria-label="Expenses that fit, most important first"></ul>
 <form id="spend"><input id="what" aria-label="Add an expense" placeholder="Add an expense" autocomplete="off" enterkeyhint="next" maxlength="200"><input id="cost" class="amount" aria-label="Amount" placeholder="Amount" autocomplete="off" enterkeyhint="done" maxlength="100"><button hidden></button></form>
 <dl id="sums"><div><dt>Still to pay</dt><dd></dd></div><div><dt>Left after that</dt><dd></dd></div><div><dt>Over budget if all cost the most</dt><dd></dd></div></dl>
+<button type="button" class="quiet count" id="wait" aria-expanded="false" aria-controls="waitrows"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.500L9.500 7 5 11.500"/></svg><span></span></button>
+<ul id="waitrows" aria-label="Moved to next month" hidden></ul>
 <button type="button" class="quiet count" id="bin" aria-expanded="false" aria-controls="binned"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.500L9.500 7 5 11.500"/></svg><span></span></button>
 <ul id="binned" aria-label="Removed expenses" hidden></ul>
-<div id="more"><button type="button" class="quiet" id="shutit">Lock the budget</button><button type="button" class="quiet" id="newpass" aria-expanded="false">Change password</button><button type="button" class="quiet" id="fresh">Start a new month</button></div>
+<button type="button" class="quiet count" id="earlier" aria-expanded="false" aria-controls="pastrows"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.500L9.500 7 5 11.500"/></svg><span></span></button>
+<ul id="pastrows" aria-label="Earlier months" hidden></ul>
+<div id="more"><button type="button" class="quiet" id="shutit">Lock the budget</button><button type="button" class="quiet" id="newpass" aria-expanded="false">Change password</button><button type="button" class="quiet" id="fresh">Start a new month</button><label id="starts">Months start <select id="start" class="to"></select></label></div>
 <form id="change" hidden><input type="password" id="oldpass" aria-label="Current password" placeholder="Current password" autocomplete="off" maxlength="200"><input type="password" id="nextpass" aria-label="New password" placeholder="New password" autocomplete="off" maxlength="200"><button class="quiet" style="justify-self:start">Save password</button></form>
 </div>
 <div id="side">
@@ -1086,7 +1095,7 @@ function forget() {
   key = had = ''; world.budget = null; undo = closing = null;
   sessionStorage.removeItem('sofi-key');
   for (const map of [costs, dues, stops, settled]) { for (const el of map.values()) el.remove(); map.clear(); }
-  for (const id of ['binned', 'spentrows', 'planned']) { $(id).replaceChildren(); delete $(id).dataset.key; }
+  for (const id of ['binned', 'spentrows', 'planned', 'waitrows', 'pastrows']) { $(id).replaceChildren(); delete $(id).dataset.key; }
   for (const el of $('budget').querySelectorAll('input')) el.value = '';
   for (const el of $('budget').querySelectorAll('dd,.line span')) el.textContent = '';
   $('which').textContent = ''; $('change').hidden = true;
@@ -1119,11 +1128,46 @@ $('change').onsubmit = e => {
   }).then(() => scrollTo({ top: 0 }));
 };
 $('fresh').onclick = () => {
-  if ($('fresh').textContent === 'Start a new month') { $('fresh').textContent = 'Clear what was spent and start again?'; return; }
-  $('fresh').textContent = 'Start a new month';
+  if (!sureOf) { sureOf = true; return begin(); }
+  sureOf = false; begin();
   send('month', 'POST');
 };
-$('fresh').onblur = () => { $('fresh').textContent = 'Start a new month'; };
+$('fresh').onblur = () => { sureOf = false; begin(); };
+let sureOf = false; // asked once whether to start the next month
+function begin() {
+  const { start } = world.budget || {}, next = start && called(later(current(), 1));
+  $('fresh').textContent = sureOf ? start ? 'Close ' + called(current()) + ' and start ' + next + '?' : 'Clear what was spent and start again?' : start ? 'Start ' + next + ' now' : 'Start a new month';
+}
+$('start').replaceChildren(new Option('when I say', 0), ...Array.from({ length: 28 }, (_, n) => new Option('on day ' + (n + 1), n + 1)));
+$('start').onchange = () => spend('', 'POST', { start: +$('start').value });
+// Which month this is, what was moved to the next one, and the ones before.
+function period(mask) {
+  const { start, month: m, months = [], spent = [], items } = world.budget;
+  $('period').hidden = !start;
+  if (start) {
+    const [y, n] = m.split('-').map(Number), from = new Date(y, n - (start >= 16 ? 2 : 1), start), to = new Date(from.getFullYear(), from.getMonth() + 1, start - 1), day = d => d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
+    $('period').textContent = called(m) + ', ' + day(from) + ' to ' + day(to) + (months.length && !spent.length ? '. The amount is what was left before. Add your pay to it.' : '');
+  }
+  if ($('start') !== document.activeElement) $('start').value = start || 0;
+  begin();
+  fold('wait', 'waitrows', 'Moved to a later month', items.filter(waits), i => [i.title, cost(i), 'Bring back', () => setExpense(i.id, { roll: false })]);
+  fold('earlier', 'pastrows', 'Earlier months', [...months].reverse(), p => [/^\d{4}-\d\d/.test(p.id) ? called(p.id.slice(0, 7)) + ' ' + p.id.slice(0, 4) : 'Until ' + new Date(p.ended).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }), mask(money(p.spent) + ' of ' + money(sum(p.limit) || 0))]);
+}
+// A list that is shut until asked for.
+function fold(button, list, title, all, row) {
+  const b = $(button), ul = $(list), wide = b.getAttribute('aria-expanded') === 'true', rows = all.map(row), key = JSON.stringify(rows);
+  b.onclick = () => { b.setAttribute('aria-expanded', !wide); budget(); };
+  b.hidden = !all.length; b.querySelector('span').textContent = title + ' (' + all.length + ')';
+  ul.hidden = !wide || !all.length;
+  if (ul.dataset.key === key) return;
+  ul.dataset.key = key;
+  ul.replaceChildren(...rows.map(([name, amount, does, act]) => {
+    const li = document.createElement('li'), a = document.createElement('span'), n = document.createElement('b');
+    a.textContent = name; n.textContent = amount; li.append(a, n);
+    if (does) { const x = document.createElement('button'); x.type = 'button'; x.className = 'quiet'; x.textContent = does; x.setAttribute('aria-label', does + ': ' + name); x.onclick = act; li.append(x); }
+    return li;
+  }));
+}
 
 /* What was really spent. An entry for a planned expense uses up its plan; anything else is unplanned. */
 const logged = id => cents((world.budget.spent || []).reduce((n, e) => e.item === id ? n + e.amount : n, 0));
@@ -1136,7 +1180,7 @@ let closing = null; // the expense being finished, once its amount is typed
 let undo = null, line = null; // line: the one picked for what is being typed, '' for not planned, null to go by its name
 // The lines a payment can count towards. One that is finished or paid is only there when the payment is already on it.
 function lines(box, at) {
-  const all = world.budget.items.filter(i => i.id === at || !i.finished && !i.paid), id = JSON.stringify(all.map(i => [i.id, i.title]));
+  const all = world.budget.items.filter(i => i.id === at || !i.finished && !i.paid && !waits(i)), id = JSON.stringify(all.map(i => [i.id, i.title]));
   if (box.dataset.key !== id) { box.dataset.key = id; box.replaceChildren(new Option('Not planned', ''), ...all.map(i => new Option(i.title, i.id))); }
   box.value = all.some(i => i.id === at) ? at : '';
 }
@@ -1154,7 +1198,7 @@ function typed() {
   return m && !exact ? { title: m[1], amount: m[2] } : { title: whole, amount };
 }
 function planned(title) {
-  const t = title.toLowerCase(), all = world.budget.items.filter(i => !i.paid);
+  const t = title.toLowerCase(), all = world.budget.items.filter(i => !i.paid && !waits(i));
   const same = all.find(i => i.title.toLowerCase() === t);
   if (same || t.length < 3) return same;
   const words = t.split(/\s+/), like = all.filter(i => { const its = i.title.toLowerCase().split(/\s+/); return words.every(w => its.some(x => x.startsWith(w))); });
@@ -1237,7 +1281,7 @@ function expensed() {
   });
 }
 function history() {
-  const all = world.budget.spent || [], wide = $('spentlist').getAttribute('aria-expanded') === 'true', id = JSON.stringify([all, world.budget.items.map(i => [i.id, i.title, i.finished, i.paid]), month()]);
+  const all = world.budget.spent || [], wide = $('spentlist').getAttribute('aria-expanded') === 'true', id = JSON.stringify([all, world.budget.items.map(i => [i.id, i.title, i.finished, i.paid, i.from]), current()]);
   $('spentlist').hidden = !all.length;
   $('spentlist').querySelector('span').textContent = 'Every payment (' + all.length + ')';
   $('spentrows').hidden = !wide || !all.length;
@@ -1298,10 +1342,10 @@ const setExpense = (id, body) => spend('/' + id, 'POST', body);
 
 function expense(id) {
   const li = document.createElement('li');
-  li.innerHTML = '<label><input type="checkbox"></label><input maxlength="200" autocomplete="off" aria-label="Expense"><span class="tag"></span><input class="amount" autocomplete="off" maxlength="100" placeholder="Amount"><button type="button" class="quiet lock"></button><button type="button" class="quiet drop"></button>' +
+  li.innerHTML = '<label><input type="checkbox"></label><input maxlength="200" autocomplete="off" aria-label="Expense"><span class="tag"></span><input class="amount" autocomplete="off" maxlength="100" placeholder="Amount"><button type="button" class="quiet lock"></button><select class="drop"></select>' +
     '<button type="button" class="grip"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 5h12M2 11h12"/></svg></button>';
   li.dataset.id = id;
-  const [box, name, amount] = li.querySelectorAll('input'), [bolt, x, grip] = li.querySelectorAll('button');
+  const [box, name, amount] = li.querySelectorAll('input'), [bolt, grip] = li.querySelectorAll('button'), menu = li.querySelector('select');
   box.onchange = () => tickOff(id, box);
   bolt.onclick = () => toggle(id);
   name.onchange = () => { const title = name.value.trim(); title ? setExpense(id, { title }) : budget(); };
@@ -1316,8 +1360,11 @@ function expense(id) {
   };
   amount.onblur = () => { if (amount.validity.valid) budget(); };
   for (const el of [name, amount]) el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) el.blur(); };
-  x.textContent = '×';
-  x.onclick = () => spend('/' + id, 'DELETE'); // it goes to the removed list, so there is nothing to confirm
+  menu.onchange = () => {
+    const v = menu.value;
+    menu.value = '';
+    return v === 'drop' ? spend('/' + id, 'DELETE') : setExpense(id, v === 'next' ? { roll: true } : { once: v === 'once' }); // a removed one goes to its list, so there is nothing to confirm
+  };
   grip.onkeydown = e => {
     const i = world.budget.items.find(i => i.id === id);
     if (e.key === 'ArrowLeft' && !i.due && !i.optional || e.key === 'ArrowRight' && i.optional) { e.preventDefault(); return setExpense(id, { optional: !i.optional }); }
@@ -1336,8 +1383,11 @@ const month = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 
 const later = (m, by) => { const [y, n] = m.split('-').map(Number); return month(new Date(y, n - 1 + by)); };
 const called = m => { const [y, n] = m.split('-').map(Number); return new Date(y, n - 1).toLocaleString('en', { month: 'long' }); };
 // An optional one counts once money has gone to it. Paid debts stay until a new month is started.
-const counts = i => (!i.optional || logged(i.id) > 0) && (!i.due || i.due <= month());
-const when = i => i.due < month() ? month() : i.due;
+// The month the budget is in. It may run from one day of a month to the next.
+const current = () => world.budget?.start ? world.budget.month : month();
+const waits = i => i.from > current(); // moved to a later month
+const counts = i => !waits(i) && (!i.optional || logged(i.id) > 0) && (!i.due || i.due <= current());
+const when = i => i.due < current() ? current() : i.due;
 const dues = new Map(), stops = new Map(); // id -> li, month -> its part of the timeline
 
 function debt(id) {
@@ -1350,7 +1400,8 @@ function debt(id) {
   name.onchange = () => { const title = name.value.trim(); title ? setExpense(id, { title }) : budget(); };
   amount.onchange = () => { const n = range(amount.value); n ? setExpense(id, n) : wrong(amount); };
   for (const el of [name, amount]) el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) el.blur(); };
-  amount.onfocus = () => amount.select();
+  amount.onfocus = () => { if (amount.validity.valid) amount.value = cost(mine()); amount.select(); };
+  amount.onblur = () => { if (amount.validity.valid) budget(); };
   li.querySelector('.lock').onclick = () => toggle(id);
   li.querySelector('.drop').onclick = () => spend('/' + id, 'DELETE');
   li.querySelector('.back').onclick = () => setExpense(id, { due: later(when(mine()), -1) });
@@ -1358,7 +1409,7 @@ function debt(id) {
   return li;
 }
 function debts(mask) {
-  const all = world.budget.items.filter(i => i.due), now = document.activeElement, first = month();
+  const all = world.budget.items.filter(i => i.due), now = document.activeElement, first = current();
   const last = all.reduce((m, i) => when(i) > m ? when(i) : m, later(first, 3)), keep = new Set(all.map(i => i.id)), months = [];
   for (let m = first; m <= last; m = later(m, 1)) months.push(m);
   for (const [id, li] of dues) if (!keep.has(id)) { li.remove(); dues.delete(id); }
@@ -1386,7 +1437,7 @@ function debts(mask) {
       box.checked = !!i.paid; box.setAttribute('aria-label', 'Paid: ' + i.title); box.parentElement.title = i.paid ? 'Paid' : 'Mark as paid';
       li.classList.toggle('paid', !!i.paid);
       if (name !== now) name.value = name.title = i.title;
-      if (amount !== now) { amount.value = cost(i); amount.setCustomValidity(''); }
+      if (amount !== now) { amount.value = logged(i.id) && !i.paid ? between(...takes(i)) + ' left' : cost(i); amount.setCustomValidity(''); }
       amount.setAttribute('aria-label', 'Amount for ' + i.title);
       x.setAttribute('aria-label', 'Remove ' + i.title);
       back.hidden = m === first || !!i.paid; next.hidden = !!i.paid;
@@ -1511,7 +1562,7 @@ function budget() {
   // What is still to pay has to fit in the money that should be left now.
   const spentAll = cents((world.budget.spent || []).reduce((n, e) => n + e.amount, 0)), away = lending(), all = cents(whole - spentAll - away);
   let used = 0, most = 0, rest = 0, restMost = 0;
-  const spare = world.budget.items.filter(i => i.optional && !counts(i)), keep = new Set([...items, ...spare].map(i => i.id)), into = { true: [], false: [] };
+  const spare = world.budget.items.filter(i => i.optional && !counts(i) && !waits(i)), keep = new Set([...items, ...spare].map(i => i.id)), into = { true: [], false: [] };
   // Money for the locked ones, and for those already spent on, is set apart first, so nothing above them can push them out.
   const sure = i => i.locked && !i.aside || logged(i.id) > 0;
   let held = cents(items.reduce((n, i) => n + (sure(i) ? takes(i)[0] : 0), 0));
@@ -1528,20 +1579,23 @@ function budget() {
   for (const [ul, part] of [[fits, into.true], [over, into.false], [maybe, spare]]) part.forEach((i, n) => {
     let li = costs.get(i.id);
     if (!li) costs.set(i.id, li = expense(i.id));
-    const [box, name, amount] = li.querySelectorAll('input'), [, x, grip] = li.querySelectorAll('button');
+    const [box, name, amount] = li.querySelectorAll('input'), [, grip] = li.querySelectorAll('button'), menu = li.querySelector('select');
     lock(li, i);
     name.readOnly = amount.readOnly = !!i.locked;
     if (name !== now) name.value = name.title = i.title;
     const s = logged(i.id), tag = li.querySelector('.tag');
     li.classList.toggle('wide', !!i.high); // a range needs a line of its own on a phone
     const top = i.high || i.amount, past = cents(s - top);
-    tag.textContent = s ? (cost(i) || '0') + ' set' : i.due ? 'debt' : '';
+    tag.textContent = s ? (cost(i) || '0') + ' set' : i.due ? 'debt' : i.once ? 'one time' : '';
     box.checked = false;
     box.setAttribute('aria-label', 'Done: ' + i.title); box.parentElement.title = i.due ? 'Paid' : 'Spent';
     amount.classList.toggle('left', s > 0);
     if (amount !== now) { amount.classList.toggle('short', past > 0); amount.value = !s ? cost(i) : past > 0 ? money(past) + ' over' : between(...takes(i)) + ' left'; amount.setCustomValidity(''); }
     amount.setAttribute('aria-label', 'Amount for ' + i.title);
-    x.setAttribute('aria-label', 'Remove ' + i.title);
+    menu.setAttribute('aria-label', 'More for ' + i.title);
+    const next = called(later(current(), 1)), [low, high] = takes(i), does = [['', '⋯'], ...i.due ? [] : [['every', (i.once ? '' : '✓ ') + 'Every month'], ['once', (i.once ? '✓ ' : '') + 'One time']],
+      ...s && !high ? [] : [['next', s ? 'Move the ' + between(low, high) + ' left to ' + next : 'Move to ' + next]], ['drop', 'Remove']], key = JSON.stringify(does);
+    if (menu.dataset.key !== key) { menu.dataset.key = key; menu.replaceChildren(...does.map(([v, t]) => { const o = new Option(t, v); o.hidden = !v; return o; })); }
     grip.setAttribute('aria-label', 'Move ' + i.title + '. Use the up and down arrow keys, left for optional, right for the budget');
     if (ul.children[n] !== li) ul.insertBefore(li, ul.children[n] || null);
   });
@@ -1570,13 +1624,14 @@ function budget() {
   gone.textContent = mask(money(spentAll));
   here.textContent = mask(money(all));
   here.classList.toggle('short', !secret && all < 0);
-  $('planned').replaceChildren(...world.budget.items.filter(i => !i.paid && !i.finished).map(i => new Option('', i.title)));
+  $('planned').replaceChildren(...world.budget.items.filter(i => !i.paid && !i.finished && !waits(i)).map(i => new Option('', i.title)));
   history();
   expensed();
   $('spill').querySelector('span').textContent = mask(between(rest, restMost));
   if (now !== document.activeElement && now.isConnected) now.focus({ preventScroll: true });
   debts(mask);
   loans(mask);
+  period(mask);
   removed();
   aside();
   if (!still.matches) for (const [id, old] of was) {
@@ -1633,7 +1688,7 @@ function left(x, y) {
 }
 // Dragging works within a list and between them. Dropping sets the priority; what fits is then worked out again.
 function lift(e, li) {
-  if (drag || e.button || e.target.closest('input,label,.drop,.lock,.quiet') || e.pointerType === 'touch' && !e.target.closest('.grip')) return;
+  if (drag || e.button || e.target.closest('input,select,label,.drop,.lock,.quiet') || e.pointerType === 'touch' && !e.target.closest('.grip')) return;
   const start = li.getBoundingClientRect(), dx = e.clientX - start.left, dy = e.clientY - start.top;
   const mine = world.budget.items.find(i => i.id === li.dataset.id), home = li.parentElement, spot = li.nextElementSibling;
   const back = home === $('expensed'); // an expensed one only goes back to its place in the plan

@@ -64,7 +64,7 @@ const automatic = (e, id) => e.auto && e.item === id;
 
 function settle(budget, item, now) {
   if (!item?.due) return;
-  const done = logged(budget, item.id), month = monthOf(now);
+  const done = logged(budget, item.id), month = thisMonth(budget, now);
   if (done && done >= item.amount) {
     if (!item.paid) {
       item.paid = now;
@@ -152,23 +152,75 @@ export function changeOwed(budget, id, body, remove = false, now = Date.now()) {
   return budget;
 }
 
+const later = (month, by) => { const [y, m] = month.split('-').map(Number), n = y * 12 + m - 1 + by; return Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0'); };
+// From the 25th on it is already the next month's budget; one that starts early in a month has that month's name.
+const monthNow = (start, now) => { const day = new Date(now).getDate(); return later(monthOf(now), start >= 16 ? +(day >= start) : -(day < start)); };
+const thisMonth = (budget, now) => budget.start ? budget.month : monthOf(now);
+// 1500, 1,500, 75k or 75000+4500, as the page reads it.
+function worth(text) {
+  const t = text.replace(/[\s,]/g, '');
+  if (!/^\d*\.?\d+k?([+-]\d*\.?\d+k?)*$/i.test(t)) return 0;
+  return cents(t.match(/[+-]?[\d.]+k?/gi).reduce((all, x) => all + parseFloat(x) * (/k$/i.test(x) ? 1000 : 1), 0));
+}
+
 export function newMonth(budget, now = Date.now()) {
-  budget.past.push({ ended: now, limit: budget.limit, spent: budget.spent, paid: budget.items.filter(i => i.paid) });
-  budget.items = budget.items.filter(i => !i.paid);
+  const { start } = budget, owed = budget.owed || [], gone = { limit: budget.limit, spent: budget.spent, items: budget.items.map(i => ({ ...i })) };
+  if (start) {
+    gone.id = budget.month;
+    while (budget.past.some(p => p.id === gone.id)) gone.id += '+';
+    const away = owed.reduce((n, e) => n + (e.old ? e.back ? -e.amount : 0 : e.back ? 0 : e.amount), 0);
+    const left = cents(worth(budget.limit) - budget.spent.reduce((n, e) => n + e.amount, 0) - away);
+    budget.limit = left >= .01 ? left.toFixed(2).replace(/\.?0+$/, '') : '0';
+    budget.month = later(budget.month, 1);
+  } else { gone.id = crypto.randomUUID(); gone.ended = now; }
+  const month = thisMonth(budget, now), items = [];
   for (const i of budget.items) {
-    delete i.finished;
     const done = logged(budget, i.id);
+    if (i.paid || i.once && !i.due && (i.finished || done)) continue;
+    delete i.finished;
+    if (i.from <= month) delete i.from;
     if (i.due && done) {
       i.amount = cents(i.amount - done);
       if (i.high) i.high = cents(i.high - done);
     }
+    items.push(i);
   }
-  budget.spent = [];
-  budget.owed = (budget.owed || []).filter(e => !e.back).map(e => ({ ...e, old: true }));
+  budget.past.push(gone);
+  budget.items = items; budget.spent = [];
+  budget.owed = owed.filter(e => !e.back).map(e => ({ ...e, old: true }));
   return budget;
 }
 
+export const isOver = (budget, now = Date.now()) => !!budget.start && budget.month < monthNow(budget.start, now);
+// Starts the months that have begun since. Worked out from the budget alone, so that the computer comes to the same.
+export function turn(budget, now = Date.now()) {
+  while (isOver(budget, now)) newMonth(budget, now);
+  return budget;
+}
+
+// Moves an expense, or what is left of it, to next month.
+function roll(budget, item, now) {
+  const done = logged(budget, item.id), to = later(thisMonth(budget, now), 1);
+  if (item.due) {
+    if (item.paid) no('That is already paid.');
+    item.due = to;
+  } else if (!done && !item.finished) item.from = to;
+  else {
+    const low = cents(Math.max(item.amount - done, 0)), high = cents(Math.max((item.high ?? item.amount) - done, 0));
+    if (item.finished || !high) no('Nothing is left of it to move.');
+    budget.items.splice(budget.items.indexOf(item) + 1, 0, { id: crypto.randomUUID(), title: item.title, amount: low, ...high > low && { high }, once: true, from: to });
+    item.finished = true;
+  }
+}
+
 export function changeBudget(budget, id, body, remove = false, now = Date.now()) {
+  if (!id && 'start' in body) {
+    const { start } = body;
+    if (!Number.isInteger(start) || start < 0 || start > 28) no('A month starts on a day from 1 to 28.');
+    if (start) { const next = monthNow(start, now); budget.start = start; budget.month = budget.month > next ? budget.month : next; }
+    else { delete budget.start; delete budget.month; }
+    return budget;
+  }
   if (!id) {
     if (typeof body.limit !== 'string' || !/^[\d.,kK+\- ]{1,100}$/.test(body.limit)) no('The budget must be a number.');
     budget.limit = body.limit;
@@ -178,6 +230,10 @@ export function changeBudget(budget, id, body, remove = false, now = Date.now())
   if (item && 'tick' in body) { tick(budget, item, body.tick, now); return budget; }
   if (item && 'actual' in body) { setActual(budget, item, body.actual, now); return budget; }
   if (body.locked !== false) unlocked(item);
+  if (item && 'roll' in body && !remove) {
+    if (body.roll) roll(budget, item, now); else delete item.from;
+    return budget;
+  }
   if (remove) {
     if (item) { items.splice(at, 1); budget.bin = [item, ...bin].slice(0, 100); }
     return budget;
@@ -203,6 +259,7 @@ export function changeBudget(budget, id, body, remove = false, now = Date.now())
     delete next.locked; delete next.aside;
     if (body.locked) { next.locked = true; if (body.aside) next.aside = true; }
   }
+  if ('once' in body) { delete next.once; if (body.once) next.once = true; }
   if ('optional' in body) {
     delete next.optional;
     if (body.optional) {
